@@ -676,7 +676,7 @@ onBeforeUnmount(() => {
 
 .progress {
   position: fixed;
-  top: 55px;
+  top: 48px;
   right: 0;
   left: 0;
   z-index: 19;

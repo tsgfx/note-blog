@@ -723,128 +723,128 @@ function isDisabled(tool: ToolDef): boolean {
       </header>
 
       <div class="sheet">
-      <div class="meta">
-        <input v-model="title" class="field title-field" placeholder="标题" aria-label="标题" />
-        <div class="meta-row">
-          <input v-model="summary" class="field" placeholder="摘要（可选，会显示在博客列表）" aria-label="摘要" />
-          <input v-model="tagsText" class="field" placeholder="标签，用逗号分隔" aria-label="标签" />
+        <div class="meta">
+          <input v-model="title" class="field title-field" placeholder="标题" aria-label="标题" />
+          <div class="meta-row">
+            <input v-model="summary" class="field" placeholder="摘要（可选，会显示在博客列表）" aria-label="摘要" />
+            <input v-model="tagsText" class="field" placeholder="标签，用逗号分隔" aria-label="标签" />
+          </div>
         </div>
-      </div>
 
-      <!-- ── 富文本模式 ── -->
-      <div v-show="mode === 'rich'" class="rich-wrap">
-        <div class="toolbar" role="toolbar" aria-label="格式工具栏">
-          <template v-for="(tool, index) in richToolbar" :key="tool.title">
-            <span v-if="index === 2 || index === 9 || index === 14 || index === 17" class="toolbar-sep" />
+        <!-- ── 富文本模式 ── -->
+        <div v-show="mode === 'rich'" class="rich-wrap">
+          <div class="toolbar" role="toolbar" aria-label="格式工具栏">
+            <template v-for="(tool, index) in richToolbar" :key="tool.title">
+              <span v-if="index === 2 || index === 9 || index === 14 || index === 17" class="toolbar-sep" />
+              <button
+                class="tool"
+                :class="{ 'is-active': isActive(tool) }"
+                type="button"
+                :title="tool.title"
+                :aria-label="tool.title"
+                :disabled="isDisabled(tool)"
+                @click="tool.run()"
+              >
+                {{ tool.label }}
+              </button>
+            </template>
+            <!-- 代码块专用：语言标注只在光标位于代码块时出现，避免工具栏常态变长 -->
+            <template v-if="inCodeBlock">
+              <span class="toolbar-sep" />
+              <select
+                class="tool toolbar-lang"
+                :value="codeLanguage"
+                aria-label="代码语言"
+                title="代码语言（写进 ``` 后面，决定阅读页的高亮）"
+                @change="onLanguageChange"
+              >
+                <option value="">纯文本</option>
+                <option v-for="lang in CODE_LANGUAGES" :key="lang.value" :value="lang.value">
+                  {{ lang.label }}
+                </option>
+              </select>
+            </template>
+            <span class="toolbar-sep" />
             <button
               class="tool"
-              :class="{ 'is-active': isActive(tool) }"
               type="button"
-              :title="tool.title"
-              :aria-label="tool.title"
-              :disabled="isDisabled(tool)"
-              @click="tool.run()"
+              :class="{ 'is-active': wrapCode }"
+              title="代码块自动换行（只影响编辑时的显示）"
+              aria-label="代码块自动换行"
+              :aria-pressed="wrapCode"
+              @click="wrapCode = !wrapCode"
             >
-              {{ tool.label }}
+              ↩ 换行
             </button>
-          </template>
-          <!-- 代码块专用：语言标注只在光标位于代码块时出现，避免工具栏常态变长 -->
-          <template v-if="inCodeBlock">
-            <span class="toolbar-sep" />
-            <select
-              class="tool toolbar-lang"
-              :value="codeLanguage"
-              aria-label="代码语言"
-              title="代码语言（写进 ``` 后面，决定阅读页的高亮）"
-              @change="onLanguageChange"
+          </div>
+
+          <div
+            class="frame rich"
+            :class="{ 'is-dragging': dragging, 'code-wrap': wrapCode }"
+            @dragover="onDragOver"
+            @dragleave="onDragLeave"
+            @drop="onDrop"
+          >
+            <EditorContent :editor="editor" class="rich-body" />
+            <div v-if="dragging" class="drop-hint"><span>松开即插入图片</span></div>
+          </div>
+          <p class="mode-hint">
+            支持 Markdown 快捷输入：「## 」标题、「**加粗**」、「- 」列表、「> 」引用、「```」代码块、「- [ ] 」任务清单
+          </p>
+        </div>
+
+        <!-- ── 源码模式（双栏） ── -->
+        <div v-show="mode === 'source'" class="source-wrap">
+          <div class="toolbar" role="toolbar" aria-label="Markdown 快捷操作">
+            <button
+              v-for="item in sourceToolbar"
+              :key="item.title"
+              class="tool"
+              type="button"
+              :title="item.title"
+              :aria-label="item.title"
+              @click="item.run()"
             >
-              <option value="">纯文本</option>
-              <option v-for="lang in CODE_LANGUAGES" :key="lang.value" :value="lang.value">
-                {{ lang.label }}
-              </option>
-            </select>
-          </template>
-          <span class="toolbar-sep" />
-          <button
-            class="tool"
-            type="button"
-            :class="{ 'is-active': wrapCode }"
-            title="代码块自动换行（只影响编辑时的显示）"
-            aria-label="代码块自动换行"
-            :aria-pressed="wrapCode"
-            @click="wrapCode = !wrapCode"
+              {{ item.label }}
+            </button>
+            <span class="toolbar-gap" />
+            <label class="tool-toggle">
+              <input v-model="syncScroll" type="checkbox" />
+              跟随滚动
+            </label>
+          </div>
+
+          <div
+            class="panes"
+            :class="{ 'is-dragging': dragging }"
+            @dragover="onDragOver"
+            @dragleave="onDragLeave"
+            @drop="onDrop"
           >
-            ↩ 换行
-          </button>
-        </div>
-
-        <div
-          class="frame rich"
-          :class="{ 'is-dragging': dragging, 'code-wrap': wrapCode }"
-          @dragover="onDragOver"
-          @dragleave="onDragLeave"
-          @drop="onDrop"
-        >
-          <EditorContent :editor="editor" class="rich-body" />
-          <div v-if="dragging" class="drop-hint"><span>松开即插入图片</span></div>
-        </div>
-        <p class="mode-hint">
-          支持 Markdown 快捷输入：「## 」标题、「**加粗**」、「- 」列表、「> 」引用、「```」代码块、「- [ ] 」任务清单
-        </p>
-      </div>
-
-      <!-- ── 源码模式（双栏） ── -->
-      <div v-show="mode === 'source'" class="source-wrap">
-        <div class="toolbar" role="toolbar" aria-label="Markdown 快捷操作">
-          <button
-            v-for="item in sourceToolbar"
-            :key="item.title"
-            class="tool"
-            type="button"
-            :title="item.title"
-            :aria-label="item.title"
-            @click="item.run()"
-          >
-            {{ item.label }}
-          </button>
-          <span class="toolbar-gap" />
-          <label class="tool-toggle">
-            <input v-model="syncScroll" type="checkbox" />
-            跟随滚动
-          </label>
-        </div>
-
-        <div
-          class="panes"
-          :class="{ 'is-dragging': dragging }"
-          @dragover="onDragOver"
-          @dragleave="onDragLeave"
-          @drop="onDrop"
-        >
-          <div class="pane">
-            <p class="pane-label">Markdown</p>
-            <div class="frame source">
-              <textarea
-                ref="bodyEl"
-                v-model="contentMd"
-                spellcheck="false"
-                aria-label="正文"
-                @paste="onPaste"
-                @scroll="onBodyScroll"
-              />
+            <div class="pane">
+              <p class="pane-label">Markdown</p>
+              <div class="frame source">
+                <textarea
+                  ref="bodyEl"
+                  v-model="contentMd"
+                  spellcheck="false"
+                  aria-label="正文"
+                  @paste="onPaste"
+                  @scroll="onBodyScroll"
+                />
+              </div>
+            </div>
+            <div class="pane">
+              <p class="pane-label">预览</p>
+              <div ref="previewEl" class="frame preview">
+                <article class="prose" v-html="preview" />
+              </div>
+            </div>
+            <div v-if="dragging" class="drop-hint">
+              <span>松开即插入图片</span>
             </div>
           </div>
-          <div class="pane">
-            <p class="pane-label">预览</p>
-            <div ref="previewEl" class="frame preview">
-              <article class="prose" v-html="preview" />
-            </div>
-          </div>
-          <div v-if="dragging" class="drop-hint">
-            <span>松开即插入图片</span>
-          </div>
         </div>
-      </div>
       </div>
     </template>
   </section>

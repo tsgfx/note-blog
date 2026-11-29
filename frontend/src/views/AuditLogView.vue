@@ -150,7 +150,7 @@ onMounted(() => load(0))
 
 .log-day {
   position: sticky;
-  top: 56px;
+  top: 48px;
   z-index: 5;
   margin: 0 0 8px;
   padding: 6px 0;

@@ -1270,7 +1270,7 @@ onBeforeUnmount(() => {
 /* 批量条吸顶：选中后往下翻也还能操作，不用滚回去 */
 .bulk {
   position: sticky;
-  top: 56px;
+  top: 48px;
   z-index: 12;
   display: flex;
   align-items: center;
