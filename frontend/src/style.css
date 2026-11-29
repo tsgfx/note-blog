@@ -2,6 +2,10 @@
 :root {
   --paper: #ffffff;
   --paper-deep: #f5f5f7;
+  /* 页面底色与卡片底色：浅灰页面 + 纯白卡片，深色页面 + 近黑卡片 */
+  --page-bg: #f5f5f7;
+  --tile: #ffffff;
+  --chip: #e8e8ed;
   --ink: #1d1d1f;
   --ink-2: #6e6e73;
   --ink-3: #86868b;
@@ -89,6 +93,9 @@
 :root[data-theme='dark'] {
   --paper: #000000;
   --paper-deep: #1d1d1f;
+  --page-bg: #000000;
+  --tile: #1d1d1f;
+  --chip: #2c2c2e;
   --surface: #1d1d1f;
   --ink: #f5f5f7;
   --ink-2: #a1a1a6;
@@ -150,7 +157,7 @@ body {
   font-size: var(--text-md);
   line-height: 1.6;
   color: var(--ink);
-  background: var(--paper);
+  background: var(--page-bg);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }

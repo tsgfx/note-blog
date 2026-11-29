@@ -469,7 +469,7 @@ onMounted(() => {
   display: inline-flex;
   padding: 3px;
   border-radius: var(--pill);
-  background: var(--paper-deep);
+  background: var(--chip);
   gap: 2px;
 }
 
@@ -552,7 +552,7 @@ onMounted(() => {
   padding: 4px 6px 4px 14px;
   border: 1px solid transparent;
   border-radius: var(--pill);
-  background: var(--paper-deep);
+  background: var(--chip);
   color: var(--ink-2);
   transition:
     border-color var(--dur-1) var(--ease-soft),
@@ -619,7 +619,7 @@ onMounted(() => {
   margin: 32px 0 28px;
   padding: 24px;
   border-radius: 24px;
-  background: var(--paper-deep);
+  background: var(--tile);
 }
 
 .atlas-section :deep(.knowledge-graph) {
@@ -666,7 +666,7 @@ onMounted(() => {
   padding: 5px 11px;
   border: 1px solid transparent;
   border-radius: var(--pill);
-  background: var(--paper-deep);
+  background: var(--chip);
   color: var(--ink-2);
   font-family: inherit;
   font-size: 12px;
@@ -751,7 +751,7 @@ onMounted(() => {
   gap: 6px;
   padding: 6px 12px;
   border-radius: var(--pill);
-  background: var(--paper-deep);
+  background: var(--chip);
   font-size: 13px;
   color: var(--ink-2);
   white-space: nowrap;
@@ -803,7 +803,8 @@ onMounted(() => {
   list-style: none;
   margin: 0;
   padding: 0;
-  border-top: 1px solid var(--hairline);
+  display: grid;
+  gap: 16px;
 }
 
 .post {
@@ -811,7 +812,6 @@ onMounted(() => {
   grid-template-columns: 72px minmax(0, 1fr);
   gap: var(--space-5);
   padding: 22px 0;
-  border-bottom: 1px solid var(--hairline);
 }
 
 .post-aside {
@@ -922,7 +922,7 @@ onMounted(() => {
   font-family: inherit;
   padding: 3px 9px;
   border-radius: var(--pill);
-  background: var(--paper-deep);
+  background: var(--chip);
   color: var(--ink-3);
   font-size: 12px;
   transition:
@@ -1023,7 +1023,18 @@ onMounted(() => {
 
 .post {
   grid-template-columns: 64px minmax(0, 1fr);
-  padding: 22px 0;
+  padding: 24px 26px;
+  border-radius: 18px;
+  background: var(--tile);
+  box-shadow: var(--lift-1);
+  transition:
+    box-shadow var(--dur-2) var(--ease-soft),
+    transform var(--dur-2) var(--ease-soft);
+}
+
+.post:hover {
+  box-shadow: var(--lift-2);
+  transform: translateY(-1px);
 }
 
 @media (max-width: 640px) {
@@ -1069,9 +1080,18 @@ onMounted(() => {
     justify-content: flex-start;
   }
 
+  /* 手机上把日期抬到标题上方，正文拿到整行宽度，标题不再被压成两行 */
   .post {
-    grid-template-columns: 52px minmax(0, 1fr);
-    gap: var(--space-3);
+    grid-template-columns: 1fr;
+    gap: 8px;
+    padding: 20px 20px;
+  }
+
+  .post-aside {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 10px;
+    padding-top: 0;
   }
 
   .year-label {

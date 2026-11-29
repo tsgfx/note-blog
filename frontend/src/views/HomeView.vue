@@ -19,7 +19,6 @@ const metricShown = reactive(profile.highlights.map((item) => item.value))
 const counts = reactive({ published: 0, tags: 0 })
 const recentPosts = computed(() => posts.value.slice(0, 4))
 
-
 /** 首页图谱只用真实公开内容：文章是节点，标签是连接它们的主题节点。 */
 const graphData = computed(() => {
   const tagCounts = new Map<string, number>()
@@ -53,8 +52,6 @@ const graphData = computed(() => {
 
 /* ───────── 进场：只做滚动渐显，数字直接按真实值渲染 ───────── */
 let revealObserver: IntersectionObserver | null = null
-const metricsEl = ref<HTMLElement>()
-const libraryEl = ref<HTMLElement>()
 
 async function observeReveals() {
   await nextTick()
@@ -198,7 +195,7 @@ function scrollToTop() {
       <div class="now-cell now-period">太原理工大学 · 2025.09 — 2028.06</div>
     </section>
 
-    <section ref="metricsEl" class="metrics">
+    <section class="metrics">
       <div v-for="(item, index) in profile.highlights" :key="item.label" class="metric">
         <p class="metric-num">
           {{ metricShown[index].toFixed(item.decimals) }}<span class="metric-suffix">{{ item.suffix }}</span>
@@ -255,7 +252,7 @@ function scrollToTop() {
       </ol>
     </section>
 
-    <section ref="libraryEl" class="library reveal">
+    <section class="library reveal">
       <div class="lib-left">
         <h2 class="sec-title">笔记库</h2>
         <p class="lib-line">
@@ -430,7 +427,7 @@ function scrollToTop() {
 .showcase-inner {
   padding: clamp(20px, 3vw, 36px);
   border-radius: 28px;
-  background: var(--paper-deep);
+  background: var(--tile);
 }
 
 .showcase :deep(.knowledge-graph) {
@@ -576,8 +573,9 @@ function scrollToTop() {
   flex-direction: column;
   gap: 12px;
   padding: 28px;
-  border-radius: 20px;
-  background: var(--paper-deep);
+  border-radius: 18px;
+  background: var(--tile);
+  box-shadow: var(--lift-1);
 }
 
 .card-index {
@@ -618,7 +616,7 @@ function scrollToTop() {
   padding: 5px 11px;
   border: 0;
   border-radius: var(--pill);
-  background: var(--paper-deep);
+  background: var(--chip);
   color: var(--ink-2);
   font-size: 12px;
 }
@@ -649,15 +647,25 @@ function scrollToTop() {
 }
 
 .track {
+  position: relative;
   display: grid;
   grid-template-columns: 150px minmax(0, 1fr) minmax(120px, 0.28fr);
   gap: 24px;
-  padding: 32px 0;
-  border-bottom: 1px solid var(--hairline);
+  padding: 28px 0 28px 26px;
+  border-left: 1px solid var(--hairline);
 }
 
-.tracks li:first-child {
-  border-top: 1px solid var(--hairline);
+/* 细线 + 圆点的时间轴：圆点坐在线上，用一个页面底色的描边把线断开 */
+.track::before {
+  content: '';
+  position: absolute;
+  top: 34px;
+  left: -5px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--ink-3);
+  box-shadow: 0 0 0 4px var(--page-bg);
 }
 
 .track-period {
@@ -784,7 +792,7 @@ function scrollToTop() {
 .lib-empty {
   padding: 28px;
   border-radius: 20px;
-  background: var(--paper-deep);
+  background: var(--tile);
 }
 
 .lib-empty-title {
