@@ -98,31 +98,30 @@ async function submit() {
 .login {
   display: grid;
   place-items: center;
-  min-height: calc(100vh - 56px);
+  min-height: calc(100vh - 48px);
   padding: var(--space-5);
 }
 
 .sheet {
   width: min(380px, 100%);
-  padding: var(--space-6) var(--space-5) var(--space-5);
-  border: 1px solid var(--hairline);
-  border-radius: 8px;
+  padding: 36px 28px 28px;
+  border-radius: 24px;
   background: var(--surface);
-  box-shadow: var(--lift-2);
+  box-shadow:
+    var(--lift-3),
+    0 0 0 1px color-mix(in srgb, var(--hairline) 60%, transparent);
   animation: rise var(--dur-3) var(--ease-out) backwards;
 }
 
 .brand {
-  font-family: var(--font-serif);
-  font-size: var(--text-xs);
-  letter-spacing: 0.16em;
+  font-size: 13px;
   color: var(--ink-3);
   margin-bottom: var(--space-4);
 }
 
 .login-title {
-  font-family: var(--font-serif);
-  font-size: var(--text-h2);
+  font-size: 28px;
+  font-weight: 600;
 }
 
 .login-form {
@@ -180,7 +179,7 @@ async function submit() {
 .login-submit {
   width: 100%;
   margin-top: var(--space-6);
-  height: 40px;
+  height: 44px;
   gap: var(--space-2);
 }
 

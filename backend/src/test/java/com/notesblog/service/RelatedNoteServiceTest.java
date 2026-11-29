@@ -164,6 +164,42 @@ class RelatedNoteServiceTest {
     }
 
     @Test
+    @DisplayName("公开推荐只看已发布分片：草稿排在前面也挤不掉候选窗口")
+    void publicRelatedOnlyRanksPublishedChunks() {
+        Note current = note(1, "已发布文章");
+        when(noteRepository.findById(1L)).thenReturn(Optional.of(current));
+
+        Note published = note(50, "真正可推荐的已发布文章");
+        published.setStatus(com.notesblog.domain.NoteStatus.PUBLISHED);
+        stubBulkLoad(published);
+
+        // 20 篇草稿的向量都更接近当前笔记；已发布的那篇排在第 21 位。
+        var all = new java.util.ArrayList<VectorIndex.Chunk>();
+        all.add(chunk(0, 1, new float[] {1f, 0f, 0f, 0f}));
+        for (long i = 2; i <= 21; i++) {
+            all.add(new VectorIndex.Chunk(
+                    i, i, "草稿" + i, "draft-" + i, null, "c", "t c",
+                    normalized(new float[] {1f, 0f, 0f, 0f}), false));
+        }
+        VectorIndex.Chunk publishedChunk = chunk(22, 50, new float[] {0.8f, 0.2f, 0f, 0f});
+        all.add(publishedChunk);
+
+        // 全库快照里草稿在前：如果实现退回「先取全库候选再过滤发布状态」，
+        // 候选窗口会被 20 篇草稿占满，这条断言就会失败。
+        lenient().when(index.chunks()).thenReturn(all);
+        when(index.publishedChunks()).thenReturn(List.of(chunk(0, 1, new float[] {1f, 0f, 0f, 0f}), publishedChunk));
+
+        List<RelatedNoteDto> results = service.relatedPublished(1, 5);
+
+        assertThat(results).extracting(RelatedNoteDto::id).containsExactly(50L);
+    }
+
+    private static float[] normalized(float[] vector) {
+        VectorIndex.normalize(vector);
+        return vector;
+    }
+
+    @Test
     @DisplayName("多路打分：同专栏与标签重叠的文章得分获得提升并标注推荐原因")
     void hybridScoringBoostsSameSeriesAndTagOverlap() {
         Tag t1 = tag("Spring");

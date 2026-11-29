@@ -459,7 +459,7 @@ onBeforeUnmount(() => {
 }
 
 .drawer-title {
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
   font-size: var(--text-lg);
   font-weight: 600;
   margin: 0;
@@ -549,7 +549,7 @@ onBeforeUnmount(() => {
   background: var(--pen-soft);
   border: 1px solid var(--hairline);
   border-radius: 14px 14px 4px 14px;
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
   font-size: var(--text-md);
   line-height: 1.7;
   color: var(--ink);
@@ -766,7 +766,7 @@ onBeforeUnmount(() => {
 }
 
 .empty-title {
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
   font-size: var(--text-h3);
   font-weight: 600;
   color: var(--ink);
@@ -936,7 +936,7 @@ onBeforeUnmount(() => {
   background: transparent;
   resize: none;
   padding: var(--space-3) var(--space-4) var(--space-1);
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
   font-size: var(--text-md);
   line-height: 1.6;
   color: var(--ink);

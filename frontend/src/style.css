@@ -1,67 +1,71 @@
-/* 设计令牌：纸、墨、钢笔绿、荧光黄。只在这里定义颜色、字体和间距。 */
+/* 设计令牌：Apple 式的中性色面 + 单一系统蓝。颜色、字体和间距只在这里定义。 */
 :root {
-  --paper: #fafaf7;
-  --paper-deep: #f1f1ec;
-  --ink: #1c2326;
-  --ink-2: #5d666b;
-  --ink-3: #8a9296;
-  --hairline: #e2e4df;
-  --pen: #2f5d57;
-  --pen-ink: #244a45;
-  --pen-soft: #e4ece9;
-  --highlight: #f6e7a6;
-  --danger: #a4433a;
+  --paper: #ffffff;
+  --paper-deep: #f5f5f7;
+  --ink: #1d1d1f;
+  --ink-2: #6e6e73;
+  --ink-3: #86868b;
+  --hairline: #d2d2d7;
+  --pen: #0071e3;
+  --pen-ink: #0066cc;
+  --pen-soft: #e8f1fb;
+  --highlight: #e8f1fb;
+  --danger: #d70015;
   --surface: #ffffff;
   --on-pen: #ffffff;
   --on-danger: #ffffff;
-  --code-keyword: #8a3b2e;
-  --code-number: #7a5c12;
-  --scrim: rgba(28, 35, 38, 0.32);
+  /* 语法色沿用 Xcode 浅色的那套，读者在编辑器里看到的就是这个样子 */
+  --code-keyword: #ad3da4;
+  --code-number: #1c00cf;
+  --scrim: rgba(0, 0, 0, 0.32);
   /* 问答抽屉的宽度。桌面端抽屉打开时主内容靠这个值整体左移（见 .main 的 ask-open 规则），
      抽屉本体也用它，两处必须同源，改宽度只动这一行。 */
   --ask-drawer-w: min(500px, 100vw);
-  --shadow: rgba(28, 35, 38, 0.18);
-  --toast-bg: #1c2326;
-  --toast-fg: #fafaf7;
-  --ok: #8fc7b4;
-  --code-bg: #f4f4f1;
-  --code-bar: #e9e9e4;
-  --code-border: #dcdfd9;
+  --shadow: rgba(0, 0, 0, 0.18);
+  --toast-bg: #1d1d1f;
+  --toast-fg: #f5f5f7;
+  --ok: #34c759;
+  --code-bg: #f5f5f7;
+  --code-bar: #ededf0;
+  --code-border: #d2d2d7;
 
-  /* 层次与动效。视觉识别仍是纸墨，这几项只负责「有没有反馈」 */
-  --row-hover: rgba(47, 93, 87, 0.05);
-  --row-active: rgba(47, 93, 87, 0.09);
-  --topbar-veil: rgba(250, 250, 247, 0.82);
-  --skeleton: #ecece7;
-  --skeleton-sheen: rgba(255, 255, 255, 0.72);
-  --lift-1: 0 1px 2px rgba(28, 35, 38, 0.05);
-  --lift-2: 0 2px 4px rgba(28, 35, 38, 0.05), 0 12px 28px -16px rgba(28, 35, 38, 0.28);
-  --lift-3: 0 24px 64px -24px rgba(28, 35, 38, 0.36);
+  /* 层次与动效。界面保持安静，这些变量只负责可感知的反馈。 */
+  --row-hover: rgba(0, 0, 0, 0.035);
+  --row-active: rgba(0, 0, 0, 0.07);
+  --topbar-veil: rgba(255, 255, 255, 0.72);
+  --skeleton: #f0f0f2;
+  --skeleton-sheen: rgba(255, 255, 255, 0.8);
+  --lift-1: 0 1px 2px rgba(0, 0, 0, 0.04);
+  --lift-2: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 24px rgba(0, 0, 0, 0.07);
+  --lift-3: 0 12px 48px rgba(0, 0, 0, 0.14);
 
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out: cubic-bezier(0.25, 1, 0.5, 1);
   --ease-soft: cubic-bezier(0.4, 0, 0.2, 1);
   --dur-1: 120ms;
   --dur-2: 180ms;
   --dur-3: 280ms;
 
-  /* 首页的墨晕背景：极低透明度，只在空白处流动，不压文字 */
-  --aurora-1: rgba(47, 93, 87, 0.14);
-  --aurora-2: rgba(246, 231, 166, 0.34);
-  --spot: rgba(47, 93, 87, 0.07);
-  /* 首页首屏的细网格，以及卡片被指针照到的暖光 */
-  --grid-line: rgba(47, 93, 87, 0.055);
-  --glow-warm: rgba(246, 231, 166, 0.62);
+  /* 图谱语义色：文章、主题与当前节点在全站保持一致。
+     只用系统色（蓝 / 青 / 橙），不额外调色。 */
+  --signal: #ff9500;
+  --graph-edge: #c7c7cc;
+  --graph-post: #0071e3;
+  --graph-tag: #30b0c7;
+  --graph-current: #ff9500;
+  --graph-active: #e8f1fb;
+  --graph-active-edge: #0066cc;
 
-  --font-serif: 'Songti SC', 'STSong', 'Noto Serif CJK SC', 'Source Han Serif SC', Georgia, serif;
-  --font-sans: -apple-system, 'PingFang SC', 'Hiragino Sans GB', 'Helvetica Neue', Arial, sans-serif;
-  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Helvetica Neue', 'PingFang SC',
+    'Hiragino Sans GB', Arial, sans-serif;
+  --font-mono: 'SF Mono', ui-monospace, Menlo, Consolas, monospace;
 
   --text-xs: 12px;
   --text-sm: 14px;
-  --text-md: 15px;
-  --text-lg: 18px;
-  --text-h3: 20px;
-  --text-h2: 26px;
+  --text-md: 17px;
+  --text-lg: 19px;
+  --text-h3: 21px;
+  --text-h2: 28px;
   --text-h1: 40px;
   --text-read: 17px;
 
@@ -71,56 +75,59 @@
   --space-4: 16px;
   --space-5: 24px;
   --space-6: 36px;
-  --space-7: 56px;
+  --space-7: 64px;
 
-  --radius: 4px;
-  --measure: 40rem;
-  --page: 1120px;
+  --radius: 12px;
+  --pill: 980px;
+  --measure: 42rem;
+  --page: 1024px;
 
   color-scheme: light;
 }
 
 /* 深色令牌。由 index.html 在首屏渲染前设置 data-theme，避免闪烁。 */
 :root[data-theme='dark'] {
-  --paper: #151a1c;
-  --paper-deep: #1e2528;
-  --surface: #1b2124;
-  --ink: #e7e9e5;
-  --ink-2: #aab2b5;
-  --ink-3: #7f898d;
-  --hairline: #2d3538;
-  --pen: #8cc4b6;
-  --pen-ink: #b4ddd1;
-  --pen-soft: #213531;
-  --on-pen: #10201c;
-  --danger: #e8948a;
-  --on-danger: #1a0f0d;
-  --highlight: #5b4e1e;
-  --code-keyword: #e5a08f;
-  --code-number: #e0c46e;
-  --scrim: rgba(0, 0, 0, 0.55);
-  --shadow: rgba(0, 0, 0, 0.45);
-  --toast-bg: #e7e9e5;
-  --toast-fg: #151a1c;
-  --ok: #7fbfae;
-  --code-bg: #1b2023;
-  --code-bar: #262c30;
-  --code-border: #343c41;
+  --paper: #000000;
+  --paper-deep: #1d1d1f;
+  --surface: #1d1d1f;
+  --ink: #f5f5f7;
+  --ink-2: #a1a1a6;
+  --ink-3: #86868b;
+  --hairline: #38383a;
+  --pen: #2997ff;
+  --pen-ink: #5aacff;
+  --pen-soft: #10263b;
+  --on-pen: #ffffff;
+  --danger: #ff453a;
+  --on-danger: #1d1d1f;
+  --highlight: #10263b;
+  --code-keyword: #fc5fa3;
+  --code-number: #d0bf69;
+  --scrim: rgba(0, 0, 0, 0.6);
+  --shadow: rgba(0, 0, 0, 0.5);
+  --toast-bg: #f5f5f7;
+  --toast-fg: #1d1d1f;
+  --ok: #30d158;
+  --code-bg: #1d1d1f;
+  --code-bar: #2c2c2e;
+  --code-border: #38383a;
 
-  --row-hover: rgba(140, 196, 182, 0.07);
-  --row-active: rgba(140, 196, 182, 0.12);
-  --topbar-veil: rgba(21, 26, 28, 0.82);
-  --skeleton: #232b2e;
+  --row-hover: rgba(255, 255, 255, 0.05);
+  --row-active: rgba(255, 255, 255, 0.09);
+  --topbar-veil: rgba(0, 0, 0, 0.72);
+  --skeleton: #2c2c2e;
   --skeleton-sheen: rgba(255, 255, 255, 0.06);
-  --lift-1: 0 1px 2px rgba(0, 0, 0, 0.3);
-  --lift-2: 0 2px 4px rgba(0, 0, 0, 0.3), 0 12px 28px -16px rgba(0, 0, 0, 0.6);
-  --lift-3: 0 24px 64px -24px rgba(0, 0, 0, 0.7);
+  --lift-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --lift-2: 0 1px 2px rgba(0, 0, 0, 0.4), 0 4px 24px rgba(0, 0, 0, 0.45);
+  --lift-3: 0 12px 48px rgba(0, 0, 0, 0.6);
 
-  --aurora-1: rgba(140, 196, 182, 0.13);
-  --aurora-2: rgba(91, 78, 30, 0.4);
-  --spot: rgba(140, 196, 182, 0.08);
-  --grid-line: rgba(140, 196, 182, 0.05);
-  --glow-warm: rgba(91, 78, 30, 0.55);
+  --signal: #ff9f0a;
+  --graph-edge: #48484a;
+  --graph-post: #2997ff;
+  --graph-tag: #64d2ff;
+  --graph-current: #ff9f0a;
+  --graph-active: #10263b;
+  --graph-active-edge: #5aacff;
 
   color-scheme: dark;
 }
@@ -163,9 +170,9 @@ a:hover {
 }
 
 :focus-visible {
-  outline: 2px solid var(--pen);
+  outline: 4px solid color-mix(in srgb, var(--pen) 45%, transparent);
   outline-offset: 2px;
-  border-radius: 2px;
+  border-radius: 8px;
 }
 
 h1,
@@ -173,7 +180,8 @@ h2,
 h3 {
   margin: 0;
   font-weight: 600;
-  line-height: 1.25;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
 }
 
 p {
@@ -194,11 +202,12 @@ p {
   display: flex;
   align-items: center;
   gap: var(--space-6);
-  height: 56px;
-  padding: 0 var(--space-5);
+  height: 48px;
+  /* 内容居中在 1024 宽的栏里，与页面主栏对齐；窄屏退回 20px 边距 */
+  padding: 0 max(20px, calc((100% - var(--page)) / 2));
   background: var(--topbar-veil);
-  backdrop-filter: saturate(1.6) blur(12px);
-  -webkit-backdrop-filter: saturate(1.6) blur(12px);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
   border-bottom: 1px solid transparent;
   box-shadow: 0 0 0 0 transparent;
   transition:
@@ -213,10 +222,11 @@ p {
 }
 
 .mark {
-  font-family: var(--font-serif);
-  font-size: 18px;
+  font-family: var(--font-sans);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
   color: var(--ink);
-  letter-spacing: 0.02em;
   transition: color var(--dur-1) var(--ease-soft);
   /* 图标 + 站名：等宽对齐，悬停时一起变色（svg 用 currentColor） */
   display: inline-flex;
@@ -233,7 +243,8 @@ p {
 
 .mark:hover {
   text-decoration: none;
-  color: var(--pen);
+  color: var(--ink);
+  opacity: 0.72;
 }
 
 .nav {
@@ -248,41 +259,19 @@ p {
   align-items: center;
   height: 100%;
   color: var(--ink-2);
-  font-size: var(--text-sm);
+  font-size: 13px;
   transition: color var(--dur-1) var(--ease-soft);
 }
 
-/* 下划线用伪元素做，才能有从中间展开的过程，而不是硬切 */
-.nav a::after {
-  content: '';
-  position: absolute;
-  right: 0;
-  bottom: -1px;
-  left: 0;
-  height: 2px;
-  background: var(--pen);
-  transform: scaleX(0);
-  transform-origin: center;
-  transition: transform var(--dur-2) var(--ease-out);
-}
-
+/* Apple 的导航没有下划线：当前页只把文字压深、加一点字重 */
 .nav a:hover {
   color: var(--ink);
   text-decoration: none;
 }
 
-.nav a:hover::after {
-  transform: scaleX(0.5);
-  opacity: 0.45;
-}
-
 .nav a.router-link-active {
   color: var(--ink);
-}
-
-.nav a.router-link-active::after {
-  transform: scaleX(1);
-  opacity: 1;
+  font-weight: 500;
 }
 
 .topbar-actions {
@@ -329,7 +318,7 @@ p {
   width: 100%;
   max-width: var(--page);
   margin: 0 auto;
-  padding: var(--space-7) var(--space-5) var(--space-7);
+  padding: 64px var(--space-5) 96px;
 }
 
 .page-head {
@@ -337,14 +326,14 @@ p {
   align-items: flex-end;
   justify-content: space-between;
   gap: var(--space-5);
-  margin-bottom: var(--space-5);
-  padding-bottom: var(--space-4);
-  border-bottom: 1px solid var(--hairline);
+  margin-bottom: var(--space-6);
 }
 
 .page-title {
-  font-family: var(--font-serif);
-  font-size: var(--text-h2);
+  font-size: clamp(40px, 5vw, 56px);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.025em;
 }
 
 .page-note {
@@ -370,10 +359,11 @@ p {
 }
 
 /* ───────── 阅读排版 ───────── */
+/* 正文改回系统字体：苹果站的正文就是 SF / PingFang，衬线只留给引语和卡片。 */
 .prose {
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
   font-size: var(--text-read);
-  line-height: 1.95;
+  line-height: 1.75;
   color: var(--ink);
   max-width: var(--measure);
   overflow-wrap: anywhere;
@@ -383,22 +373,22 @@ p {
 .prose h2,
 .prose h3,
 .prose h4 {
-  font-family: var(--font-serif);
-  line-height: 1.35;
-  margin: 2.2em 0 0.6em;
+  font-family: var(--font-sans);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.018em;
+  margin: 2em 0 0.5em;
   scroll-margin-top: 80px;
 }
 
 .prose h1 {
-  font-size: 26px;
+  font-size: 30px;
 }
 .prose h2 {
-  font-size: 22px;
-  padding-bottom: 0.3em;
-  border-bottom: 1px solid var(--hairline);
+  font-size: 24px;
 }
 .prose h3 {
-  font-size: 19px;
+  font-size: 20px;
 }
 .prose h4 {
   font-size: 17px;
@@ -428,9 +418,11 @@ p {
 
 .prose a {
   color: var(--pen);
+  text-decoration: none;
+}
+
+.prose a:hover {
   text-decoration: underline;
-  text-decoration-color: var(--pen-soft);
-  text-underline-offset: 3px;
 }
 
 /* ───────── 数学公式（KaTeX）─────────
@@ -457,17 +449,17 @@ p {
 }
 
 .prose blockquote {
-  padding: 0.2em 0 0.2em 1em;
-  border-left: 2px solid var(--pen);
+  padding: 0.2em 0 0.2em 1.1em;
+  border-left: 3px solid var(--hairline);
   color: var(--ink-2);
 }
 
 .prose code {
   font-family: var(--font-mono);
   font-size: 0.86em;
-  padding: 0.1em 0.35em;
+  padding: 0.15em 0.4em;
   background: var(--paper-deep);
-  border-radius: 3px;
+  border-radius: 6px;
 }
 
 .prose pre {
@@ -505,7 +497,7 @@ p {
   max-width: 100%;
   height: auto;
   margin: var(--space-5) auto;
-  border-radius: 2px;
+  border-radius: var(--radius);
 }
 
 .prose hr {
@@ -518,10 +510,10 @@ p {
 .prose .code-window {
   margin: 0 0 1.4em;
   border: 1px solid var(--code-border);
-  border-radius: 10px;
+  border-radius: 14px;
   overflow: hidden;
   background: var(--code-bg);
-  box-shadow: 0 10px 28px -18px var(--shadow);
+  box-shadow: var(--lift-2);
 }
 
 .code-bar {
@@ -592,10 +584,10 @@ p {
 
 .code-copy,
 .code-wrap {
-  height: 24px;
-  padding: 0 10px;
+  height: 26px;
+  padding: 0 12px;
   border: 1px solid var(--hairline);
-  border-radius: 6px;
+  border-radius: var(--pill);
   background: var(--surface);
   color: var(--ink-2);
   font: inherit;
@@ -603,7 +595,8 @@ p {
   cursor: pointer;
   transition:
     color 0.15s,
-    border-color 0.15s;
+    border-color 0.15s,
+    background-color 0.15s;
 }
 
 .code-copy:hover {
@@ -670,24 +663,26 @@ p {
   color: var(--code-number);
 }
 
-/* 定位到章节：荧光黄划过标题，给一次性的强调 */
+/* 定位到章节：用浅色标记扫过标题，给一次性的强调 */
 .located {
   background: linear-gradient(transparent 55%, var(--highlight) 55%);
   transition: background-color 1.2s ease;
 }
 
 /* ───────── 通用控件 ───────── */
+/* 苹果式药丸按钮：全圆角、无投影、按压时轻微变暗 */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  height: 36px;
-  padding: 0 var(--space-4);
+  height: 38px;
+  padding: 0 20px;
   border: 1px solid transparent;
-  border-radius: var(--radius);
+  border-radius: var(--pill);
   font: inherit;
   font-size: var(--text-sm);
+  font-weight: 500;
   line-height: 1;
   cursor: pointer;
   white-space: nowrap;
@@ -696,12 +691,11 @@ p {
     border-color var(--dur-1) var(--ease-soft),
     color var(--dur-1) var(--ease-soft),
     transform var(--dur-1) var(--ease-soft),
-    box-shadow var(--dur-1) var(--ease-soft);
+    opacity var(--dur-1) var(--ease-soft);
 }
 
-/* 按压回弹：36px 的按钮手感全靠这 1px */
 .btn:active:not(:disabled) {
-  transform: translateY(1px);
+  transform: scale(0.975);
 }
 
 .btn:disabled {
@@ -715,8 +709,7 @@ p {
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: var(--pen-ink);
-  box-shadow: var(--lift-1);
+  filter: brightness(1.08);
   text-decoration: none;
 }
 
@@ -741,8 +734,7 @@ p {
 
 .btn-text:hover:not(:disabled) {
   color: var(--pen);
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  text-decoration: none;
 }
 
 .btn-danger-text:hover:not(:disabled) {
@@ -750,21 +742,24 @@ p {
 }
 
 .btn-sm {
-  height: 30px;
-  padding: 0 var(--space-3);
+  height: 32px;
+  padding: 0 14px;
+  font-size: 13px;
 }
 
-/* 下划线式输入框：标题、搜索、表单字段共用 */
+/* 苹果式输入框：浅灰底、圆角、聚焦时蓝色描边，不用下划线 */
 .field {
   width: 100%;
-  padding: var(--space-2) 0;
-  border: 0;
-  border-bottom: 1px solid var(--hairline);
-  background: transparent;
+  padding: 10px 14px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: var(--paper-deep);
   font: inherit;
   color: var(--ink);
-  border-radius: 0;
-  transition: border-color 0.15s;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    box-shadow 0.15s;
 }
 
 .field::placeholder {
@@ -773,7 +768,9 @@ p {
 
 .field:focus {
   outline: none;
-  border-bottom-color: var(--pen);
+  border-color: var(--pen);
+  background: var(--surface);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--pen) 16%, transparent);
 }
 
 .field-label {
@@ -804,10 +801,14 @@ kbd {
   border: 1px solid var(--hairline);
   border-radius: var(--radius);
   background: var(--surface);
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
 }
 
 .frame:focus-within {
   border-color: var(--pen);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--pen) 16%, transparent);
 }
 
 .frame textarea {
@@ -836,8 +837,10 @@ kbd {
 }
 
 .row-title {
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
   font-size: var(--text-lg);
+  font-weight: 500;
+  letter-spacing: -0.012em;
   color: var(--ink);
 }
 
@@ -887,13 +890,13 @@ kbd {
 /* 已发布但改过没重发：线下色（与「额度预警」同一个橙），实心点 + 虚线圈，
    与「已发布」的实心绿点区分得开，又不引入新颜色 */
 .state-pending {
-  color: #c8891c;
+  color: var(--signal);
 }
 
 .state-pending::before {
-  background: #c8891c;
-  border-color: #c8891c;
-  box-shadow: 0 0 0 2px color-mix(in srgb, #c8891c 22%, transparent);
+  background: var(--signal);
+  border-color: var(--signal);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--signal) 22%, transparent);
 }
 
 /* ───────── 入场与过渡 ─────────

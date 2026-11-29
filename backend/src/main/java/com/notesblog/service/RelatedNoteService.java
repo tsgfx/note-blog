@@ -55,7 +55,10 @@ public class RelatedNoteService {
 
     public List<RelatedNoteDto> related(long noteId, Integer limit, boolean onlyPublished) {
         int wanted = limit == null ? DEFAULT_LIMIT : Math.min(Math.max(limit, 1), MAX_LIMIT);
-        List<VectorIndex.Chunk> chunks = index.chunks();
+        // 公开推荐只在已发布分片里排：先按全库（681 篇）排名再截断候选，草稿会把窗口占满，
+        // 真正的已发布文章（20 篇）连进入候选的机会都没有——线上表现为「相关推荐」常年为空。
+        // 与游客问答、游客搜索同一套口径（{@link VectorIndex#publishedChunks()}）。
+        List<VectorIndex.Chunk> chunks = onlyPublished ? index.publishedChunks() : index.chunks();
         float[] query = noteVector(chunks, noteId);
         if (query == null) {
             return List.of();

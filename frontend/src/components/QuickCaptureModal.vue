@@ -235,7 +235,7 @@ async function handleSaveAndEdit() {
 }
 
 .capture-title {
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
   font-size: var(--text-base);
   font-weight: 600;
   margin: 0;

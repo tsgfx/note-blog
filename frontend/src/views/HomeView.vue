@@ -5,30 +5,28 @@ import { RouterLink } from 'vue-router'
 import { getBlogStats, listPublishedNotes, type BlogStats, type NoteSummary } from '../api/notes'
 import { isLoggedIn } from '../api/auth'
 import { profile } from '../lib/profile'
+import KnowledgeGraph from '../components/KnowledgeGraph.vue'
 
 const stats = ref<BlogStats>({ published: 0, tags: 0 })
+const statsReady = ref(false)
+const libraryVisible = ref(false)
+const libraryRan = ref(false)
 const posts = ref<NoteSummary[]>([])
 const postsFailed = ref(false)
 const libraryReady = ref(false)
-
 const signedIn = isLoggedIn()
-/* 首屏大字是站名，名字挪到大字下面一行；三个字刚好吃原来的逐字入场动画 */
-const siteTitle = '一隅笔记'
-const titleChars = computed(() => [...siteTitle])
 const reduceMotion = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-/* ───────── 数字滚动 ─────────
-   首屏的四个指标和笔记库的篇数都走同一套缓出逻辑：
-   前段快、末段收，读起来像「落定」而不是匀速跳。 */
 const metricShown = reactive(profile.highlights.map(() => 0))
 const counts = reactive({ published: 0, tags: 0 })
+const recentPosts = computed(() => posts.value.slice(0, 4))
 
 function countTo(target: number, decimals: number, assign: (value: number) => void) {
   if (reduceMotion) {
     assign(target)
     return
   }
-  const duration = 1100
+  const duration = 900
   const start = performance.now()
   const step = (now: number) => {
     const progress = Math.min(1, (now - start) / duration)
@@ -39,84 +37,44 @@ function countTo(target: number, decimals: number, assign: (value: number) => vo
   window.requestAnimationFrame(step)
 }
 
-/* ───────── 鼠标光斑（首屏）───────── */
-const heroEl = ref<HTMLElement>()
-let spotFrame = 0
-let spotPoint = { x: 0, y: 0 }
+/** 首页图谱只用真实公开内容：文章是节点，标签是连接它们的主题节点。 */
+const graphData = computed(() => {
+  const tagCounts = new Map<string, number>()
+  posts.value.forEach((post) => post.tags.forEach((tag) => tagCounts.set(tag, (tagCounts.get(tag) ?? 0) + 1)))
+  const topTags = [...tagCounts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'zh-CN')).slice(0, 8)
+  const nodes = [
+    ...posts.value.map((post) => ({
+      id: `post:${post.slug}`,
+      label: post.title,
+      type: 'post' as const,
+      href: `/blog/${post.slug}`,
+      meta: `${post.publishedAt?.slice(0, 10) ?? ''}${post.viewCount != null ? ` · ${post.viewCount} 阅` : ''}`,
+      degree: post.tags.length,
+    })),
+    ...topTags.map(([tag, count]) => ({
+      id: `tag:${tag}`,
+      label: tag,
+      type: 'tag' as const,
+      meta: `${count} 篇相关文章`,
+      degree: count,
+    })),
+  ]
+  const visibleTags = new Set(topTags.map(([tag]) => tag))
+  const edges = posts.value.flatMap((post) =>
+    post.tags
+      .filter((tag) => visibleTags.has(tag))
+      .map((tag) => ({ source: `post:${post.slug}`, target: `tag:${tag}`, weight: 1 })),
+  )
+  return { nodes, edges }
+})
 
-function onPointerMove(event: PointerEvent) {
-  if (reduceMotion || !heroEl.value) return
-  spotPoint = { x: event.clientX, y: event.clientY }
-  if (spotFrame) return
-  spotFrame = window.requestAnimationFrame(() => {
-    spotFrame = 0
-    const el = heroEl.value
-    if (!el) return
-    const rect = el.getBoundingClientRect()
-    el.style.setProperty('--mx', `${spotPoint.x - rect.left}px`)
-    el.style.setProperty('--my', `${spotPoint.y - rect.top}px`)
-  })
-}
-
-/* ───────── 首屏视差 ─────────
-   内容比页面滚得慢一点，墨晕留在原处，层次就出来了。幅度压得很小（≤70px），
-   大了会晕。只改 transform，不碰布局属性。 */
-const heroShift = ref(0)
-let heroFrame = 0
-
-function onScroll() {
-  if (reduceMotion || heroFrame) return
-  heroFrame = window.requestAnimationFrame(() => {
-    heroFrame = 0
-    heroShift.value = Math.min(window.scrollY * 0.16, 70)
-  })
-}
-
-/* ───────── 卡片倾斜 ─────────
-   幅度故意压得很小（≤5°）：大角度会像玩具，小角度只是让卡面「有厚度」。
-   和光斑一样用 rAF 合并，避免每次 pointermove 都写四条自定义属性。 */
-let tiltFrame = 0
-let tiltEl: HTMLElement | null = null
-let tiltRatio = { x: 0.5, y: 0.5 }
-
-function tilt(event: PointerEvent) {
-  if (reduceMotion) return
-  // 触屏上 pointermove 是滚动手势的一部分，跟着触发倾斜只会抖动——只留给鼠标
-  if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return
-  const el = event.currentTarget as HTMLElement
-  const rect = el.getBoundingClientRect()
-  tiltEl = el
-  tiltRatio = {
-    x: (event.clientX - rect.left) / rect.width,
-    y: (event.clientY - rect.top) / rect.height,
-  }
-  if (tiltFrame) return
-  tiltFrame = window.requestAnimationFrame(() => {
-    tiltFrame = 0
-    if (!tiltEl) return
-    tiltEl.style.setProperty('--rx', `${((0.5 - tiltRatio.y) * 4).toFixed(2)}deg`)
-    tiltEl.style.setProperty('--ry', `${((tiltRatio.x - 0.5) * 6).toFixed(2)}deg`)
-    tiltEl.style.setProperty('--gx', `${(tiltRatio.x * 100).toFixed(1)}%`)
-    tiltEl.style.setProperty('--gy', `${(tiltRatio.y * 100).toFixed(1)}%`)
-  })
-}
-
-function untilt(event: PointerEvent) {
-  const el = event.currentTarget as HTMLElement
-  el.style.setProperty('--rx', '0deg')
-  el.style.setProperty('--ry', '0deg')
-  el.style.setProperty('--gx', '50%')
-  el.style.setProperty('--gy', '50%')
-}
-
-/* ───────── 进场观察 ───────── */
+/* ───────── 进场与数字：统计数据回来之前绝不把 0 播出去 ───────── */
 let revealObserver: IntersectionObserver | null = null
 let metricObserver: IntersectionObserver | null = null
 let libraryObserver: IntersectionObserver | null = null
 const metricsEl = ref<HTMLElement>()
 const libraryEl = ref<HTMLElement>()
 
-/** 重新扫描 .reveal。数据是异步来的，新渲染的节点必须补观察，否则永远停在透明态 */
 async function observeReveals() {
   await nextTick()
   const nodes = document.querySelectorAll<HTMLElement>('.home .reveal:not(.is-in)')
@@ -129,7 +87,7 @@ async function observeReveals() {
 
 function runMetrics() {
   profile.highlights.forEach((item, index) => {
-    window.setTimeout(() => countTo(item.value, item.decimals, (value) => (metricShown[index] = value)), index * 90)
+    window.setTimeout(() => countTo(item.value, item.decimals, (value) => (metricShown[index] = value)), index * 70)
   })
 }
 
@@ -138,68 +96,61 @@ function runLibrary() {
   countTo(stats.value.tags, 0, (value) => (counts.tags = value))
 }
 
+function maybeRunLibrary() {
+  if (libraryRan.value || !libraryVisible.value || !statsReady.value) return
+  libraryRan.value = true
+  runLibrary()
+}
+
 onMounted(async () => {
   if ('IntersectionObserver' in window) {
     revealObserver = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) entry.target.classList.add('is-in')
-        })
-      },
-      { rootMargin: '-6% 0px -10% 0px' },
+      (entries) => entries.forEach((entry) => entry.isIntersecting && entry.target.classList.add('is-in')),
+      { rootMargin: '-8% 0px -10% 0px' },
     )
-    // 数字露出来才开始跳，否则用户在首屏看不到它们动
     metricObserver = new IntersectionObserver(
       (entries) => {
         if (!entries.some((entry) => entry.isIntersecting)) return
         runMetrics()
         metricObserver?.disconnect()
       },
-      { threshold: 0.35 },
+      { threshold: 0.3 },
     )
     libraryObserver = new IntersectionObserver(
       (entries) => {
         if (!entries.some((entry) => entry.isIntersecting)) return
-        runLibrary()
+        libraryVisible.value = true
+        maybeRunLibrary()
         libraryObserver?.disconnect()
       },
-      { threshold: 0.3 },
+      { threshold: 0.28 },
     )
     if (metricsEl.value) metricObserver.observe(metricsEl.value)
     if (libraryEl.value) libraryObserver.observe(libraryEl.value)
   } else {
     runMetrics()
-    runLibrary()
-  }
-
-  if (!reduceMotion) {
-    window.addEventListener('pointermove', onPointerMove, { passive: true })
-    window.addEventListener('scroll', onScroll, { passive: true })
+    libraryVisible.value = true
+    maybeRunLibrary()
   }
   await observeReveals()
 
-  // 两个请求互不依赖，并行发出：串行会让首页白等一个 RTT。
-  // 用 allSettled 而不是 all，是为了让其中一个挂了另一个仍能正常显示。
-  const [statsResult, postsResult] = await Promise.allSettled([getBlogStats(), listPublishedNotes(0, 4)])
-
+  const [statsResult, postsResult] = await Promise.allSettled([getBlogStats(), listPublishedNotes(0, 12)])
   if (statsResult.status === 'fulfilled') {
     stats.value = statsResult.value
-    // 观察器可能已经在数据到达前触发过一次（那时全是 0），这里补一次
-    if (reduceMotion) runLibrary()
+    statsReady.value = true
+    maybeRunLibrary()
   }
-  // 失败不能当成「没有文章」：读者会以为站里是空的，其实是接口挂了
   postsFailed.value = postsResult.status === 'rejected'
   posts.value = postsResult.status === 'fulfilled' ? postsResult.value.content : []
   libraryReady.value = true
   await observeReveals()
 })
 
-/** 只重取文章列表：首页其余部分（统计、装饰）不必重来 */
 async function retryPosts() {
   libraryReady.value = false
   postsFailed.value = false
   try {
-    posts.value = (await listPublishedNotes(0, 4)).content
+    posts.value = (await listPublishedNotes(0, 12)).content
   } catch {
     postsFailed.value = true
   } finally {
@@ -212,13 +163,6 @@ onBeforeUnmount(() => {
   revealObserver?.disconnect()
   metricObserver?.disconnect()
   libraryObserver?.disconnect()
-  if (spotFrame) window.cancelAnimationFrame(spotFrame)
-  if (tiltFrame) window.cancelAnimationFrame(tiltFrame)
-  if (heroFrame) window.cancelAnimationFrame(heroFrame)
-  if (!reduceMotion) {
-    window.removeEventListener('pointermove', onPointerMove)
-    window.removeEventListener('scroll', onScroll)
-  }
 })
 
 /** 外链与 mailto 新开窗口；/api 下的地址交给浏览器直连；其余走路由 */
@@ -236,112 +180,87 @@ function scrollToTop() {
 
 <template>
   <div class="home">
-    <!-- ───────── 首屏 ───────── -->
-    <section ref="heroEl" class="hero">
-      <div class="grid-veil" aria-hidden="true" />
-      <div class="grain" aria-hidden="true" />
-      <div class="aurora" aria-hidden="true">
-        <i class="blob-a" />
-        <i class="blob-b" />
+    <section class="hero">
+      <p class="eyebrow">
+        <span class="live-dot" aria-hidden="true" />
+        {{ profile.status }}<span class="eyebrow-sep">·</span><span>{{ profile.location }}</span>
+      </p>
+      <h1 class="site-title">一隅笔记</h1>
+      <p class="latin">
+        <span class="latin-name">{{ profile.name }}</span>
+        <span aria-hidden="true">·</span>{{ profile.latin }}<span aria-hidden="true">·</span>{{ profile.handle }}
+      </p>
+      <p class="role">{{ profile.role }}</p>
+      <p class="intro">{{ profile.intro }}</p>
+      <div class="actions">
+        <RouterLink class="btn btn-primary" to="/blog">读文章</RouterLink>
+        <a class="btn btn-ghost" href="https://github.com/tsgfx" target="_blank" rel="noopener">GitHub</a>
+        <RouterLink v-if="signedIn" class="btn btn-ghost" to="/ask">问我的笔记</RouterLink>
       </div>
-      <div class="spot" aria-hidden="true" />
-
-      <div class="hero-grid" :style="{ transform: `translate3d(0, ${heroShift}px, 0)` }">
-        <div class="hero-main">
-          <p class="eyebrow">
-            <span class="pulse-dot" aria-hidden="true" />
-            <span>{{ profile.status }}</span>
-            <span class="eyebrow-sep" aria-hidden="true">·</span>
-            <span class="eyebrow-place">{{ profile.location }}</span>
-          </p>
-
-          <h1 class="name" :aria-label="siteTitle">
-            <span class="name-wrap">
-              <span class="name-line">
-                <span
-                  v-for="(ch, index) in titleChars"
-                  :key="index"
-                  class="char"
-                  aria-hidden="true"
-                  :style="{ '--c': index }"
-                >
-                  <i>{{ ch }}</i>
-                </span>
-              </span>
-              <svg class="stroke" viewBox="0 0 260 14" preserveAspectRatio="none" aria-hidden="true">
-                <path d="M3 9.6C46 4.2 104 2.4 162 4.4 200 5.7 233 8.2 257 7.1" pathLength="1" />
-              </svg>
-              <span class="ink-drop" aria-hidden="true" />
-            </span>
-          </h1>
-
-          <p class="latin">
-            <span class="latin-name">{{ profile.name }}</span>
-            <span class="latin-dot" aria-hidden="true">·</span>{{ profile.latin
-            }}<span class="latin-dot" aria-hidden="true">·</span>{{ profile.handle }}
-          </p>
-          <p class="role">{{ profile.role }}</p>
-          <p class="intro">{{ profile.intro }}</p>
-
-          <div class="actions">
-            <RouterLink class="btn btn-primary" to="/blog">读文章</RouterLink>
-            <a class="btn btn-ghost" href="https://github.com/tsgfx" target="_blank" rel="noopener">GitHub</a>
-            <RouterLink v-if="signedIn" class="btn btn-ghost" to="/ask">问我的笔记</RouterLink>
-          </div>
-
-          <ul class="links">
-            <li v-for="link in profile.links" :key="link.label">
-              <a
-                v-if="linkKind(link.href) === 'external'"
-                :href="link.href"
-                :title="link.hint"
-                target="_blank"
-                rel="noopener"
-              >
-                {{ link.label }}
-              </a>
-              <a v-else-if="linkKind(link.href) === 'raw'" :href="link.href" :title="link.hint">{{ link.label }}</a>
-              <RouterLink v-else-if="linkKind(link.href) === 'internal'" :to="link.href!" :title="link.hint">
-                {{ link.label }}
-              </RouterLink>
-              <span v-else class="plain">{{ link.label }}</span>
-            </li>
-          </ul>
-        </div>
-
-        <aside class="now" aria-label="当前状态">
-          <div class="now-head">
-            <span class="now-label">现在</span>
-            <span class="now-live" aria-hidden="true" />
-          </div>
-          <dl class="now-list">
-            <div class="now-row">
-              <dt>在读</dt>
-              <dd>计算机技术 · 硕士</dd>
-            </div>
-            <div class="now-row">
-              <dt>研究</dt>
-              <dd>三维分割 · 三维重建 · 三维编辑</dd>
-            </div>
-            <div class="now-row">
-              <dt>做过</dt>
-              <dd>LLM 工程化 · C++ 高并发后端</dd>
-            </div>
-            <div class="now-row">
-              <dt>关注</dt>
-              <dd>二维分割 · 多模态感知</dd>
-            </div>
-          </dl>
-          <p class="now-foot">太原理工大学 · 2025.09 — 2028.06</p>
-        </aside>
-      </div>
-
-      <div class="scroll-hint" aria-hidden="true"><span class="scroll-line" /></div>
+      <ul class="links">
+        <li v-for="link in profile.links" :key="link.label">
+          <a
+            v-if="linkKind(link.href) === 'external'"
+            :href="link.href"
+            :title="link.hint"
+            target="_blank"
+            rel="noopener"
+            >{{ link.label }}</a
+          >
+          <a v-else-if="linkKind(link.href) === 'raw'" :href="link.href" :title="link.hint">{{ link.label }}</a>
+          <RouterLink v-else-if="linkKind(link.href) === 'internal'" :to="link.href!" :title="link.hint">
+            {{ link.label }}
+          </RouterLink>
+          <span v-else class="plain">{{ link.label }}</span>
+        </li>
+      </ul>
     </section>
 
-    <!-- ───────── 数字 ───────── -->
+    <section class="showcase" aria-label="公开笔记知识图谱">
+      <div class="showcase-inner">
+        <div class="atlas-head">
+          <span>笔记图谱</span>
+          <span class="atlas-note">拖动 / 缩放 / 点节点阅读</span>
+        </div>
+        <KnowledgeGraph
+          v-if="graphData.nodes.length"
+          :nodes="graphData.nodes"
+          :edges="graphData.edges"
+          :height="460"
+          label="公开文章与标签关系图"
+        />
+        <div v-else class="atlas-empty">
+          <p>{{ libraryReady ? '公开文章还不够成图谱' : '正在生成图谱…' }}</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="now-strip" aria-label="当前状态">
+      <div class="now-cell now-title-cell">
+        <span class="now-label">现在</span>
+        <span class="now-live" aria-hidden="true" />
+      </div>
+      <div class="now-cell">
+        <span class="now-term">在读</span>
+        <strong>计算机技术 · 硕士</strong>
+      </div>
+      <div class="now-cell">
+        <span class="now-term">研究</span>
+        <strong>三维分割 · 三维重建 · 三维编辑</strong>
+      </div>
+      <div class="now-cell">
+        <span class="now-term">做过</span>
+        <strong>LLM 工程化 · C++ 高并发后端</strong>
+      </div>
+      <div class="now-cell">
+        <span class="now-term">关注</span>
+        <strong>二维分割 · 多模态感知</strong>
+      </div>
+      <div class="now-cell now-period">太原理工大学 · 2025.09 — 2028.06</div>
+    </section>
+
     <section ref="metricsEl" class="metrics">
-      <div v-for="(item, index) in profile.highlights" :key="item.label" class="metric" :style="{ '--i': index }">
+      <div v-for="(item, index) in profile.highlights" :key="item.label" class="metric">
         <p class="metric-num">
           {{ metricShown[index].toFixed(item.decimals) }}<span class="metric-suffix">{{ item.suffix }}</span>
         </p>
@@ -350,53 +269,36 @@ function scrollToTop() {
       </div>
     </section>
 
-    <!-- ───────── 在做的事 ───────── -->
     <section class="focus reveal">
       <header class="sec-head">
-        <p class="sec-kicker">Focus</p>
         <h2 class="sec-title">在做的事</h2>
       </header>
       <div class="cards">
-        <article
-          v-for="(item, index) in profile.focus"
-          :key="item.index"
-          class="card"
-          :style="{ '--i': index }"
-          @pointermove="tilt"
-          @pointerleave="untilt"
-        >
+        <article v-for="item in profile.focus" :key="item.index" class="card">
           <span class="card-index">{{ item.index }}</span>
-          <h3 class="card-title">{{ item.title }}</h3>
-          <p class="card-body">{{ item.body }}</p>
-          <ul class="card-tags">
-            <li v-for="tag in item.tags" :key="tag">{{ tag }}</li>
-          </ul>
+          <div class="card-main">
+            <h3 class="card-title">{{ item.title }}</h3>
+            <p class="card-body">{{ item.body }}</p>
+            <ul class="card-tags">
+              <li v-for="tag in item.tags" :key="tag">{{ tag }}</li>
+            </ul>
+          </div>
         </article>
       </div>
     </section>
 
-    <!-- ───────── 工具箱 ───────── -->
     <div class="tools" aria-label="常用工具">
-      <div class="tools-track">
-        <ul class="tools-run">
-          <li v-for="tool in profile.tools" :key="`a-${tool}`">{{ tool }}</li>
-        </ul>
-        <ul class="tools-run" aria-hidden="true">
-          <li v-for="tool in profile.tools" :key="`b-${tool}`">{{ tool }}</li>
-        </ul>
-      </div>
+      <ul class="tools-run">
+        <li v-for="tool in profile.tools" :key="tool">{{ tool }}</li>
+      </ul>
     </div>
 
-    <!-- ───────── 经历 ───────── -->
     <section class="timeline">
       <header class="sec-head reveal">
-        <p class="sec-kicker">Track</p>
         <h2 class="sec-title">一路走来</h2>
       </header>
-
       <ol class="tracks">
-        <li v-for="(item, index) in profile.tracks" :key="item.period" class="track reveal" :style="{ '--i': index }">
-          <span class="track-dot" aria-hidden="true" />
+        <li v-for="item in profile.tracks" :key="item.period" class="track reveal">
           <p class="track-period">{{ item.period }}</p>
           <div class="track-main">
             <h3 class="track-role">{{ item.role }}</h3>
@@ -414,10 +316,8 @@ function scrollToTop() {
       </ol>
     </section>
 
-    <!-- ───────── 笔记库 ───────── -->
     <section ref="libraryEl" class="library reveal">
       <div class="lib-left">
-        <p class="sec-kicker">Library</p>
         <h2 class="sec-title">笔记库</h2>
         <p class="lib-line">
           已公开 <b>{{ counts.published }}</b> 篇笔记<span v-if="stats.tags"
@@ -427,10 +327,9 @@ function scrollToTop() {
         <p class="lib-note">文章会先在笔记里长出来，整理过之后才放出去。</p>
         <RouterLink class="lib-more" to="/blog">去博客看看 →</RouterLink>
       </div>
-
       <div class="lib-right">
-        <ol v-if="posts.length" class="post-list">
-          <li v-for="(post, index) in posts" :key="post.id" class="post" :style="{ '--i': index }">
+        <ol v-if="recentPosts.length" class="post-list">
+          <li v-for="post in recentPosts" :key="post.id" class="post">
             <RouterLink class="post-link" :to="{ name: 'blog-detail', params: { slug: post.slug } }">
               <span class="post-date">{{ monthDaySpaced(post.publishedAt) }}</span>
               <span class="post-title">{{ post.title }}</span>
@@ -473,714 +372,335 @@ function scrollToTop() {
 <style scoped>
 .home {
   width: 100%;
-  max-width: var(--page);
+  max-width: 1120px;
   margin: 0 auto;
-  padding: 0 var(--space-5) var(--space-7);
+  padding: 0 24px 80px;
 }
 
-/* ───────── 首屏 ───────── */
+/* ───────── 首屏 ─────────
+   苹果的产品页不讲左右分栏：一句身份、一行主张、两颗药丸按钮，
+   然后把真正的东西（图谱）放大放在下面。 */
 .hero {
-  position: relative;
-  display: flex;
-  align-items: center;
-  min-height: calc(100vh - 56px);
-  padding: var(--space-7) 0 var(--space-6);
-  isolation: isolate;
-  /* 网格纱刻意比视口宽，旧版没裁，整页因此横向多出 138px 可滚。裁在 hero 边界上。 */
-  overflow-x: clip;
-}
-
-/* 极细网格：纸面下的工程感。用径向遮罩淡出，避免变成「画了格子」。
-   遮罩尺寸写死成 px 而不是百分比：元素盒比它大得多，用百分比的话
-   网格会在盒子边缘被硬裁一刀，看得到一条直线。 */
-.grid-veil {
-  position: absolute;
-  inset: -40% -30%;
-  z-index: -3;
-  pointer-events: none;
-  background-image:
-    linear-gradient(var(--grid-line) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
-  background-size: 64px 64px;
-  mask-image: radial-gradient(720px 600px at 20% 14%, #000 0%, rgba(0, 0, 0, 0.5) 55%, transparent 92%);
-  -webkit-mask-image: radial-gradient(720px 600px at 20% 14%, #000 0%, rgba(0, 0, 0, 0.5) 55%, transparent 92%);
-}
-
-/* 纸纹：一层极淡的噪点。大片留白上纯色会显得像「空白页」，有颗粒才像纸 */
-.grain {
-  position: absolute;
-  inset: 0;
-  z-index: -3;
-  pointer-events: none;
-  opacity: 0.04;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  background-size: 180px 180px;
-}
-
-.aurora {
-  /* 内边距留得比墨晕更大：overflow 裁切会把模糊边缘切成直线，很显眼 */
-  position: absolute;
-  inset: -26% -14%;
-  z-index: -2;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-.aurora i {
-  position: absolute;
-  display: block;
-  border-radius: 50%;
-  filter: blur(70px);
-  will-change: transform;
-}
-
-/* 两团墨晕反向缓慢漂移，19s 一个来回，眼睛几乎察觉不到周期 */
-.blob-a {
-  top: 6%;
-  left: 10%;
-  width: 38vw;
-  height: 38vw;
-  background: var(--aurora-1);
-  animation: drift-a 19s var(--ease-soft) infinite alternate;
-}
-
-.blob-b {
-  right: 8%;
-  bottom: 2%;
-  width: 32vw;
-  height: 32vw;
-  background: var(--aurora-2);
-  animation: drift-b 23s var(--ease-soft) infinite alternate;
-}
-
-@keyframes drift-a {
-  to {
-    transform: translate3d(6%, 8%, 0) scale(1.12);
-  }
-}
-
-@keyframes drift-b {
-  to {
-    transform: translate3d(-8%, -6%, 0) scale(1.08);
-  }
-}
-
-/* 指针光斑：跟着鼠标走的柔光，只有精确指针设备才显示 */
-.spot {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 40%), var(--spot), transparent 72%);
-  opacity: 0;
-  transition: opacity var(--dur-3) var(--ease-soft);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .hero:hover .spot {
-    opacity: 1;
-  }
-}
-
-.hero-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(280px, 0.85fr);
-  gap: var(--space-7);
-  align-items: center;
-  width: 100%;
-}
-
-.hero-main {
-  min-width: 0;
+  padding: 96px 0 64px;
+  text-align: center;
 }
 
 .eyebrow {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-  font-size: var(--text-sm);
+  justify-content: center;
+  gap: 8px;
   color: var(--ink-2);
-  animation: rise 700ms var(--ease-out) backwards;
+  font-size: 14px;
+}
+
+.live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ok);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 18%, transparent);
 }
 
 .eyebrow-sep {
-  color: var(--hairline);
-}
-
-.eyebrow-place {
   color: var(--ink-3);
+  opacity: 0.6;
 }
 
-.pulse-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--pen);
-  animation: halo 2.4s var(--ease-soft) infinite;
-}
-
-@keyframes halo {
-  0% {
-    box-shadow: 0 0 0 0 rgba(47, 93, 87, 0.35);
-  }
-  70%,
-  100% {
-    box-shadow: 0 0 0 8px rgba(47, 93, 87, 0);
-  }
-}
-
-/* 名字：每个字在独立遮罩里向上推出，比淡入更「落地」 */
-.name {
-  margin: var(--space-4) 0 0;
-  font-family: var(--font-serif);
-  font-size: clamp(52px, 7.4vw, 96px);
+.site-title {
+  margin-top: 18px;
+  font-size: clamp(56px, 9vw, 104px);
   font-weight: 600;
-  line-height: 1.1;
-  letter-spacing: 0.02em;
-}
-
-/* 包一层 inline-block，宽度就等于名字本身的宽度，下划线才能刚好压在名字下面 */
-.name-wrap {
-  position: relative;
-  display: inline-block;
-  padding-bottom: 13px;
-}
-
-.name-line {
-  display: flex;
-  flex-wrap: wrap;
-}
-
-.char {
-  display: inline-block;
-  overflow: hidden;
-  padding-bottom: 0.04em;
-  transition: transform 340ms var(--ease-out);
-  transition-delay: calc(var(--c) * 45ms);
-}
-
-/* 鼠标压上去时，三个字依次抬起一点——像纸张被指尖掀起一角 */
-.name:hover .char {
-  transform: translateY(-5px);
-}
-
-.char i {
-  display: inline-block;
-  font-style: normal;
-  animation: char-up 820ms var(--ease-out) backwards;
-  animation-delay: calc(var(--c) * 90ms + 80ms);
-}
-
-@keyframes char-up {
-  from {
-    opacity: 0;
-    transform: translateY(104%);
-  }
-}
-
-/* 手画的下划线：pathLength=1 让 dasharray 与路径实际长度无关。
-   必须绝对定位——svg 没有宽高属性时自带 300px 的固有尺寸，会把包裹盒撑宽，
-   名字短的时候下划线就戳到字外面去了。 */
-.stroke {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  display: block;
-  width: 100%;
-  height: 13px;
-  overflow: visible;
-}
-
-.stroke path {
-  fill: none;
-  stroke: var(--pen);
-  stroke-width: 2.4;
-  stroke-linecap: round;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  animation: draw 1000ms var(--ease-out) 560ms forwards;
-}
-
-@keyframes draw {
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-/* 收笔处的一滴墨：下划线画完后散开一次，然后消失 */
-.ink-drop {
-  position: absolute;
-  right: 1px;
-  bottom: 3px;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--pen);
-  opacity: 0;
-  animation: ink-drop 1500ms var(--ease-out) 1420ms 1 forwards;
-}
-
-@keyframes ink-drop {
-  0% {
-    opacity: 0;
-    transform: scale(0.4);
-    filter: blur(0);
-  }
-  16% {
-    opacity: 0.9;
-    transform: scale(1.15);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(7);
-    filter: blur(3px);
-  }
+  line-height: 1.02;
+  letter-spacing: -0.045em;
 }
 
 .latin {
-  margin-top: var(--space-3);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  margin-top: 16px;
   color: var(--ink-3);
-  animation: rise 700ms var(--ease-out) 380ms backwards;
+  font-size: 15px;
+  letter-spacing: 0.01em;
 }
 
-.latin-dot {
-  margin: 0 var(--space-2);
-  color: var(--hairline);
+.latin span {
+  margin: 0 6px;
 }
 
-/* 名字从大字位置退到这里：比 latin 稍大、用衬线体，读起来像句子里的人名 */
 .latin-name {
-  font-family: var(--font-serif);
-  font-size: var(--text-sm);
-  letter-spacing: 0.06em;
+  margin-left: 0 !important;
   color: var(--ink-2);
+  font-weight: 500;
 }
 
-/* 定位：字距从散到拢，入场时有一种「对上焦」的感觉 */
 .role {
-  margin-top: var(--space-4);
-  font-size: var(--text-md);
-  letter-spacing: 0.16em;
-  color: var(--pen);
-  animation: tracking-in 1100ms var(--ease-out) 420ms backwards;
-}
-
-@keyframes tracking-in {
-  from {
-    opacity: 0;
-    letter-spacing: 0.5em;
-    filter: blur(4px);
-  }
+  margin-top: 44px;
+  font-size: clamp(26px, 3.4vw, 40px);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
 }
 
 .intro {
   max-width: 34rem;
-  margin-top: var(--space-4);
+  margin: 16px auto 0;
   color: var(--ink-2);
-  font-size: var(--text-md);
-  line-height: 1.95;
-  animation: rise 700ms var(--ease-out) 620ms backwards;
+  font-size: 19px;
+  line-height: 1.55;
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-3);
-  margin-top: var(--space-6);
-  animation: rise 700ms var(--ease-out) 720ms backwards;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 32px;
+}
+
+.actions .btn {
+  height: 44px;
+  padding: 0 26px;
+  font-size: 16px;
 }
 
 .links {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-5);
-  margin: var(--space-5) 0 0;
+  justify-content: center;
+  gap: 22px;
+  margin: 22px 0 0;
   padding: 0;
   list-style: none;
-  font-size: var(--text-sm);
-  animation: rise 700ms var(--ease-out) 820ms backwards;
+  font-size: 14px;
 }
 
 .links a {
-  color: var(--ink-2);
-  border-bottom: 1px solid var(--hairline);
-  padding-bottom: 1px;
-  transition:
-    color var(--dur-1) var(--ease-soft),
-    border-color var(--dur-1) var(--ease-soft);
-}
-
-.links a:hover {
   color: var(--pen);
-  border-color: var(--pen);
   text-decoration: none;
 }
 
-.plain {
-  color: var(--ink-3);
+.links a:hover {
+  text-decoration: underline;
 }
 
-/* ───────── 「现在」卡片 ───────── */
-.now {
-  position: relative;
-  padding: var(--space-5);
-  border: 1px solid var(--hairline);
-  border-radius: 3px;
-  background: var(--surface);
+/* ───────── 图谱台 ─────────
+   浅灰台面把图谱当成「产品图」托起来，这是苹果最典型的单品展示方式。 */
+.showcase {
+  margin-top: 8px;
+}
+
+.showcase-inner {
+  padding: clamp(20px, 3vw, 36px);
+  border-radius: 28px;
+  background: var(--paper-deep);
+}
+
+.showcase :deep(.knowledge-graph) {
+  border: 0;
+  border-radius: 18px;
   box-shadow: var(--lift-2);
-  animation: rise 820ms var(--ease-out) 700ms backwards;
 }
 
-/* 左侧一道向下的钢笔绿：卡片像被笔划开 */
-.now::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: 2px;
-  background: linear-gradient(var(--pen), transparent 92%);
-}
-
-.now-head {
+.atlas-head {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+  color: var(--ink-2);
+  font-size: 14px;
+  font-weight: 500;
 }
 
-.now-label {
-  font-family: var(--font-serif);
-  font-size: var(--text-lg);
-  color: var(--ink);
+.atlas-note {
+  color: var(--ink-3);
+  font-size: 13px;
+  font-weight: 400;
 }
 
-.now-live {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--pen);
-  animation: halo 2.4s var(--ease-soft) infinite;
-}
-
-.now-list {
-  margin: var(--space-4) 0 0;
-}
-
-.now-row {
+.atlas-empty {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr);
-  gap: var(--space-3);
-  padding: var(--space-3) 0;
-  border-top: 1px solid var(--hairline);
-}
-
-.now-row dt {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.08em;
+  height: 460px;
+  place-items: center;
+  border-radius: 18px;
+  background: var(--surface);
   color: var(--ink-3);
-  padding-top: 2px;
+  font-size: 14px;
 }
 
-.now-row dd {
-  margin: 0;
-  font-size: var(--text-sm);
-  line-height: 1.65;
-  color: var(--ink);
+/* ───────── 当前状态：一行规格 ───────── */
+.now-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 28px;
+  margin-top: 8px;
+  padding: 56px 0 0;
 }
 
-.now-foot {
-  margin-top: var(--space-4);
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--hairline);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--ink-3);
+.now-title-cell {
+  display: none;
 }
 
-/* 底部下拉提示：一条 1px 线在向下滑，比箭头更安静 */
-.scroll-hint {
-  position: absolute;
-  bottom: var(--space-5);
-  left: 0;
-  height: 40px;
-  overflow: hidden;
-  pointer-events: none;
+.now-cell {
+  min-width: 0;
+  font-size: 15px;
+  line-height: 1.5;
 }
 
-.scroll-line {
+.now-term {
   display: block;
-  width: 1px;
-  height: 40px;
-  background: linear-gradient(var(--hairline), var(--pen));
-  animation: slide-down 2.2s var(--ease-soft) infinite;
+  margin-bottom: 6px;
+  color: var(--ink-3);
+  font-size: 13px;
 }
 
-@keyframes slide-down {
-  from {
-    transform: translateY(-100%);
-  }
-  to {
-    transform: translateY(100%);
-  }
+.now-cell strong {
+  display: block;
+  font-weight: 500;
 }
 
-/* ───────── 数字条 ───────── */
+.now-period {
+  grid-column: 1 / -1;
+  padding-top: 4px;
+  color: var(--ink-3);
+  font-size: 13px;
+}
+
+/* ───────── 指标 ───────── */
 .metrics {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+  margin-top: 64px;
+  padding-top: 56px;
   border-top: 1px solid var(--hairline);
-  border-bottom: 1px solid var(--hairline);
 }
 
 .metric {
-  position: relative;
-  padding: var(--space-6) var(--space-5);
-  transition: background-color var(--dur-2) var(--ease-soft);
-}
-
-/* 悬浮时从左侧长出一条钢笔线，压在区块上边框上 */
-.metric::after {
-  content: '';
-  position: absolute;
-  top: -1px;
-  right: 0;
-  left: 0;
-  height: 1px;
-  background: var(--pen);
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform var(--dur-3) var(--ease-out);
-}
-
-.metric:hover::after {
-  transform: scaleX(1);
-}
-
-.metric + .metric {
-  border-left: 1px solid var(--hairline);
-}
-
-.metric:hover {
-  background: var(--row-hover);
+  padding: 0;
 }
 
 .metric-num {
-  font-family: var(--font-serif);
-  font-size: clamp(36px, 4.4vw, 56px);
+  font-size: clamp(44px, 5vw, 64px);
+  font-weight: 600;
   line-height: 1;
-  color: var(--ink);
+  letter-spacing: -0.035em;
   font-variant-numeric: tabular-nums;
-  transition: color var(--dur-2) var(--ease-soft);
-}
-
-.metric:hover .metric-num {
-  color: var(--pen);
 }
 
 .metric-suffix {
   margin-left: 2px;
-  font-size: 0.5em;
-  vertical-align: 0.65em;
-  color: var(--pen);
+  color: var(--ink-3);
+  font-size: 0.38em;
+  font-weight: 500;
 }
 
 .metric-label {
-  margin-top: var(--space-3);
-  font-size: var(--text-sm);
-  color: var(--ink);
+  margin-top: 12px;
+  font-size: 15px;
+  font-weight: 500;
 }
 
 .metric-src {
   margin-top: 4px;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  line-height: 1.6;
   color: var(--ink-3);
+  font-size: 12px;
+  line-height: 1.5;
 }
 
-/* ───────── 区块标题 ───────── */
+/* ───────── 分节 ───────── */
+.focus,
+.timeline,
+.library {
+  margin-top: 120px;
+}
+
 .sec-head {
-  margin-bottom: var(--space-5);
-}
-
-.sec-kicker {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-  color: var(--ink-3);
-}
-
-/* 每节前面一小段钢笔线，把 section 的起点标出来 */
-.sec-kicker::before {
-  content: '';
-  width: 26px;
-  height: 1px;
-  background: var(--pen);
-  opacity: 0.65;
+  margin-bottom: 32px;
 }
 
 .sec-title {
-  margin-top: 6px;
-  font-family: var(--font-serif);
-  font-size: var(--text-h2);
+  font-size: clamp(32px, 4vw, 48px);
   font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
 }
 
-/* ───────── 在做的事 ───────── */
-.focus {
-  padding-top: var(--space-7);
-}
-
+/* 卡片：浅灰底、大圆角，没有边框和投影 */
 .cards {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-4);
+  gap: 20px;
 }
 
 .card {
-  position: relative;
-  padding: var(--space-5);
-  border: 1px solid var(--hairline);
-  border-radius: 3px;
-  background: var(--surface);
-  overflow: hidden;
-  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
-  transform-style: preserve-3d;
-  transition:
-    transform var(--dur-3) var(--ease-out),
-    border-color var(--dur-2) var(--ease-soft),
-    box-shadow var(--dur-2) var(--ease-soft);
-}
-
-.card:hover {
-  border-color: var(--pen);
-  box-shadow: var(--lift-2);
-}
-
-/* 跟着指针走的暖光，只做「被照到」的暗示 */
-.card::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  background: radial-gradient(240px circle at var(--gx, 50%) var(--gy, 50%), var(--glow-warm), transparent 64%);
-  opacity: 0;
-  transition: opacity var(--dur-2) var(--ease-soft);
-}
-
-.card:hover::after {
-  opacity: 0.85;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 28px;
+  border-radius: 20px;
+  background: var(--paper-deep);
 }
 
 .card-index {
-  display: block;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.2em;
   color: var(--ink-3);
+  font-size: 13px;
+}
+
+.card-main {
+  min-width: 0;
 }
 
 .card-title {
-  margin-top: var(--space-3);
-  font-family: var(--font-serif);
-  font-size: 21px;
+  font-size: 22px;
   font-weight: 600;
+  letter-spacing: -0.015em;
 }
 
 .card-body {
-  margin-top: var(--space-2);
-  font-size: var(--text-sm);
-  line-height: 1.85;
+  margin-top: 8px;
   color: var(--ink-2);
+  font-size: 15px;
+  line-height: 1.6;
 }
 
-.card-tags {
+.card-tags,
+.track-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
-  margin: var(--space-4) 0 0;
+  gap: 8px;
+  margin: 14px 0 0;
   padding: 0;
   list-style: none;
 }
 
+.card-tags li,
+.track-tags li,
+.tools-run li {
+  padding: 5px 11px;
+  border: 0;
+  border-radius: var(--pill);
+  background: var(--paper-deep);
+  color: var(--ink-2);
+  font-size: 12px;
+}
+
 .card-tags li {
-  padding: 2px 8px;
-  border: 1px solid var(--hairline);
-  border-radius: 20px;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.04em;
-  color: var(--ink-3);
+  background: var(--surface);
 }
 
-/* ───────── 工具箱跑马灯 ───────── */
 .tools {
-  margin: var(--space-7) 0 0;
-  padding: var(--space-4) 0;
-  border-top: 1px solid var(--hairline);
-  border-bottom: 1px solid var(--hairline);
-  overflow: hidden;
-  mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
-}
-
-.tools-track {
-  display: flex;
-  width: max-content;
-  animation: marquee 44s linear infinite;
-}
-
-.tools:hover .tools-track {
-  animation-play-state: paused;
-}
-
-@keyframes marquee {
-  to {
-    transform: translate3d(-50%, 0, 0);
-  }
+  margin-top: 96px;
+  padding: 0;
 }
 
 .tools-run {
   display: flex;
-  align-items: center;
-  gap: var(--space-5);
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
   margin: 0;
-  padding: 0 var(--space-5) 0 0;
+  padding: 0;
   list-style: none;
-}
-
-.tools-run li {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-5);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  color: var(--ink-3);
-  white-space: nowrap;
-}
-
-.tools-run li::after {
-  content: '';
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background: var(--hairline);
-}
-
-/* ───────── 时间线 ───────── */
-.timeline {
-  padding-top: var(--space-7);
 }
 
 .tracks {
@@ -1190,347 +710,210 @@ function scrollToTop() {
 }
 
 .track {
-  position: relative;
-  padding: 0 0 var(--space-6) var(--space-5);
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr) minmax(120px, 0.28fr);
+  gap: 24px;
+  padding: 32px 0;
+  border-bottom: 1px solid var(--hairline);
 }
 
-/* 每个条目自己画一段竖线，露出时才从上往下长出来 */
-.track::before {
-  content: '';
-  position: absolute;
-  top: 16px;
-  bottom: 0;
-  left: 3px;
-  width: 1px;
-  background: var(--hairline);
-  transform: scaleY(0);
-  transform-origin: top;
-  transition: transform 720ms var(--ease-out);
-}
-
-.track:last-child::before {
-  display: none;
-}
-
-.track.is-in::before {
-  transform: scaleY(1);
-}
-
-.track-dot {
-  position: absolute;
-  top: 6px;
-  left: 0;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  border: 1px solid var(--ink-3);
-  background: var(--paper);
-  transform: scale(0.6);
-  transition:
-    transform 420ms var(--ease-out) 120ms,
-    background-color 420ms var(--ease-soft) 120ms,
-    border-color 420ms var(--ease-soft) 120ms;
-}
-
-.track.is-in .track-dot {
-  transform: scale(1);
-}
-
-.track:first-child .track-dot {
-  border-color: var(--pen);
-  background: var(--pen);
-  box-shadow: 0 0 0 4px var(--pen-soft);
+.tracks li:first-child {
+  border-top: 1px solid var(--hairline);
 }
 
 .track-period {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.06em;
   color: var(--ink-3);
-  font-variant-numeric: tabular-nums;
-}
-
-.track-main {
-  margin-top: var(--space-2);
+  font-size: 13px;
+  line-height: 1.5;
 }
 
 .track-role {
-  font-family: var(--font-serif);
-  font-size: 19px;
+  font-size: 21px;
   font-weight: 600;
+  letter-spacing: -0.012em;
 }
 
 .track-org {
-  margin-top: 2px;
-  font-size: var(--text-sm);
-  color: var(--pen);
-}
-
-.track-place {
-  margin-left: var(--space-2);
+  margin-top: 4px;
   color: var(--ink-3);
+  font-size: 14px;
 }
 
 .track-points {
-  margin: var(--space-3) 0 0;
-  padding: 0;
-  list-style: none;
-  max-width: 46rem;
-}
-
-.track-points li {
-  position: relative;
-  padding-left: var(--space-4);
-  font-size: var(--text-sm);
-  line-height: 1.85;
+  margin: 14px 0 0;
+  padding-left: 18px;
   color: var(--ink-2);
-}
-
-.track-points li + li {
-  margin-top: 4px;
-}
-
-.track-points li::before {
-  content: '';
-  position: absolute;
-  top: 0.82em;
-  left: 2px;
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: var(--hairline);
+  font-size: 15px;
+  line-height: 1.65;
 }
 
 .track-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin: var(--space-3) 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.track-tags li {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.06em;
-  color: var(--ink-3);
-  padding: 2px 8px;
-  border: 1px solid var(--hairline);
-  border-radius: 20px;
+  align-content: flex-start;
+  justify-content: flex-end;
+  margin-top: 0;
 }
 
 /* ───────── 笔记库 ───────── */
 .library {
   display: grid;
-  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
-  gap: var(--space-7);
-  padding-top: var(--space-6);
-  border-top: 1px solid var(--hairline);
+  grid-template-columns: minmax(240px, 0.34fr) minmax(0, 1fr);
+  gap: 64px;
 }
 
 .lib-line {
-  margin-top: var(--space-4);
-  font-size: var(--text-sm);
-  line-height: 1.9;
+  margin-top: 18px;
   color: var(--ink-2);
+  font-size: 17px;
+  line-height: 1.6;
 }
 
 .lib-line b {
-  font-family: var(--font-serif);
-  font-size: 18px;
-  font-weight: 600;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
 
 .lib-note {
-  margin-top: var(--space-2);
-  font-size: var(--text-sm);
+  margin-top: 10px;
   color: var(--ink-3);
+  font-size: 14px;
+  line-height: 1.6;
 }
 
 .lib-more {
-  display: inline-block;
-  margin-top: var(--space-4);
-  font-size: var(--text-sm);
+  display: inline-flex;
+  margin-top: 20px;
   color: var(--pen);
-}
-
-.quiet {
-  padding: var(--space-4) 0;
-  color: var(--ink-3);
-  font-size: var(--text-sm);
-  line-height: 1.8;
-}
-
-.lib-empty {
-  position: relative;
-  padding: var(--space-5);
-  border: 1px solid var(--hairline);
-  background: var(--surface);
-}
-
-/* 与「现在」卡片同一套语言：左侧一道钢笔绿 */
-.lib-empty::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: 2px;
-  background: linear-gradient(var(--pen), transparent 90%);
-}
-
-.lib-empty-title {
-  font-family: var(--font-serif);
-  font-size: var(--text-lg);
-  color: var(--ink);
-}
-
-.lib-empty-sub {
-  margin-top: var(--space-2);
-  font-size: var(--text-sm);
-  line-height: 1.85;
-  color: var(--ink-3);
-}
-
-.lib-empty .btn {
-  margin-top: var(--space-4);
-}
-
-/* 失败态的两个出口并排：重试 / 去博客 */
-.lib-empty-actions {
-  display: flex;
-  gap: var(--space-3);
+  font-size: 15px;
+  font-weight: 500;
+  text-decoration: none;
 }
 
 .post-list {
   margin: 0;
   padding: 0;
   list-style: none;
-  border-top: 1px solid var(--hairline);
 }
 
-.post {
-  border-bottom: 1px solid var(--hairline);
+.post + .post {
+  border-top: 1px solid var(--hairline);
 }
 
 .post-link {
   display: grid;
-  grid-template-columns: 68px minmax(0, 1fr);
-  gap: 2px var(--space-4);
+  grid-template-columns: 56px minmax(160px, 0.34fr) minmax(0, 1fr);
+  gap: 20px;
   align-items: baseline;
-  padding: var(--space-4) var(--space-3);
-  margin: 0 calc(var(--space-3) * -1);
-  color: var(--ink);
-  transition:
-    background-color var(--dur-1) var(--ease-soft),
-    box-shadow var(--dur-2) var(--ease-soft);
-}
-
-.post-link:hover {
-  background: var(--row-hover);
-  box-shadow: inset 2px 0 0 var(--pen);
+  padding: 18px 0;
+  color: inherit;
   text-decoration: none;
 }
 
-.post-date {
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  color: var(--ink-3);
-  font-variant-numeric: tabular-nums;
-  transition: color var(--dur-1);
-}
-
-.post-link:hover .post-date {
-  color: var(--pen);
-}
-
-.post-title {
-  font-family: var(--font-serif);
-  font-size: 19px;
-  line-height: 1.45;
-  transition: color var(--dur-1);
+.post-link:hover {
+  text-decoration: none;
 }
 
 .post-link:hover .post-title {
   color: var(--pen);
 }
 
-.post-summary {
-  grid-column: 2;
+.post-date {
   color: var(--ink-3);
-  font-size: var(--text-sm);
-  line-height: 1.7;
+  font-size: 13px;
+}
+
+.post-title {
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+
+.post-summary {
   display: -webkit-box;
-  -webkit-line-clamp: 1;
-  -webkit-box-orient: vertical;
   overflow: hidden;
+  color: var(--ink-3);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.quiet {
+  color: var(--ink-3);
+}
+
+.lib-empty {
+  padding: 28px;
+  border-radius: 20px;
+  background: var(--paper-deep);
+}
+
+.lib-empty-title {
+  font-weight: 600;
+}
+
+.lib-empty-sub {
+  margin-top: 8px;
+  color: var(--ink-2);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.lib-empty-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
 }
 
 /* ───────── 页脚 ───────── */
 .foot {
-  margin-top: var(--space-7);
-  padding-top: var(--space-5);
+  margin-top: 120px;
+  padding-top: 32px;
   border-top: 1px solid var(--hairline);
-  font-size: var(--text-xs);
-  color: var(--ink-3);
+  text-align: center;
+}
+
+.foot-note {
+  color: var(--ink-2);
+  font-size: 14px;
 }
 
 .foot-end {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  margin-top: var(--space-2);
+  justify-content: center;
+  gap: 18px;
+  margin-top: 10px;
 }
 
-.foot-dim {
-  opacity: 0.72;
+.foot-dim,
+.foot-legal {
+  color: var(--ink-3);
+  font-size: 12px;
 }
 
 .to-top {
   padding: 0;
   border: 0;
   background: none;
-  font: inherit;
-  font-size: var(--text-xs);
-  color: var(--ink-3);
-  cursor: pointer;
-  transition: color var(--dur-1) var(--ease-soft);
-}
-
-.to-top:hover {
   color: var(--pen);
-}
-
-/* 备案号：法规要求可见，但它是页脚里最该退到背景的一行，
-   所以再压一层透明度，只在悬停时提亮成主色 */
-.foot-legal {
-  margin-top: var(--space-2);
-  opacity: 0.6;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
 }
 
 .icp {
-  color: inherit;
-  text-decoration: none;
-  transition: color var(--dur-1) var(--ease-soft);
-}
-
-.icp:hover {
-  color: var(--pen);
+  color: var(--ink-3);
+  font-size: 12px;
   text-decoration: none;
 }
 
-/* ───────── 滚动进入才显示 ───────── */
 .reveal {
   opacity: 0;
-  transform: translateY(16px);
+  transform: translateY(10px);
   transition:
-    opacity 620ms var(--ease-soft),
-    transform 620ms var(--ease-out);
-  transition-delay: calc(var(--i, 0) * 60ms);
+    opacity 500ms var(--ease-out),
+    transform 500ms var(--ease-out);
 }
 
 .reveal.is-in {
@@ -1538,113 +921,103 @@ function scrollToTop() {
   transform: none;
 }
 
-/* ───────── 响应式 ───────── */
-/* 平板竖屏（761–980px）是最容易难看的区间：数字四列会挤成一团、
-   卡片单列又被拉得满屏空旷——所以这一档保持首屏两栏，数字与卡片改两列 */
-@media (max-width: 980px) {
-  .hero-grid {
-    grid-template-columns: minmax(0, 1.4fr) minmax(230px, 0.8fr);
-    gap: var(--space-6);
+@media (max-width: 900px) {
+  .cards {
+    grid-template-columns: 1fr;
   }
 
-  .cards {
+  .now-strip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .metric {
-    padding: var(--space-5) var(--space-4);
-  }
-
-  /* 两列后第一列不该再有左分隔线，第二行补上边框线 */
-  .metric:nth-child(odd) {
-    border-left: 0;
-  }
-
-  .metric:nth-child(n + 3) {
-    border-top: 1px solid var(--hairline);
+    gap: 32px 24px;
   }
 
   .library {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-6);
+    grid-template-columns: 1fr;
+    gap: 40px;
+  }
+
+  .track {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .track-tags {
+    justify-content: flex-start;
   }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 680px) {
   .home {
-    padding: 0 var(--space-4) var(--space-6);
+    padding: 0 20px 64px;
   }
 
   .hero {
-    min-height: auto;
-    padding: var(--space-6) 0 var(--space-5);
+    padding: 64px 0 40px;
   }
 
-  /* 手机上首屏收成单列，「现在」卡片跟在正文后面 */
-  .hero-grid {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-5);
+  .site-title {
+    font-size: clamp(48px, 15vw, 68px);
+    letter-spacing: -0.035em;
   }
 
-  .now {
-    max-width: 30rem;
-  }
-
-  .name {
-    font-size: clamp(44px, 13vw, 64px);
+  .role {
+    margin-top: 32px;
+    font-size: 26px;
   }
 
   .intro {
-    line-height: 1.9;
+    font-size: 17px;
+  }
+
+  .actions .btn {
+    height: 40px;
+    padding: 0 20px;
+    font-size: 15px;
+  }
+
+  .showcase-inner {
+    padding: 16px;
+    border-radius: 22px;
+  }
+
+  .atlas-head {
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .atlas-empty {
+    height: 360px;
+  }
+
+  .now-strip,
+  .metrics {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .metrics {
+    margin-top: 48px;
+    padding-top: 40px;
+  }
+
+  .focus,
+  .timeline,
+  .library,
+  .foot {
+    margin-top: 80px;
   }
 
   .post-link {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: 48px minmax(0, 1fr);
+    gap: 14px;
   }
 
   .post-summary {
-    grid-column: 1;
-  }
-
-  .scroll-hint {
     display: none;
-  }
-}
-
-/* 小屏手机（≤640px）：卡片回到单列，标题和正文才喘得过气 */
-@media (max-width: 640px) {
-  .cards {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .tools-track {
-    animation: none;
-    width: auto;
-    flex-wrap: wrap;
-  }
-
-  /* 不做滚动时第二份是纯重复内容，直接去掉 */
-  .tools-run:nth-child(2) {
-    display: none;
-  }
-
-  .tools-run {
-    flex-wrap: wrap;
-    row-gap: var(--space-2);
-  }
-
-  .track::before {
-    transform: scaleY(1);
-  }
-
-  .track-dot {
-    transform: none;
   }
 }
 </style>

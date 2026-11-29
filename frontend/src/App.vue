@@ -141,7 +141,7 @@ function signOut() {
           </RouterLink>
           <RouterLink class="btn-text-link nav-secondary" to="/settings">设置</RouterLink>
           <button
-            class="btn-text-link icon-link theme-toggle"
+            class="btn-text-link icon-link theme-toggle mobile-keep"
             type="button"
             :aria-label="theme === 'dark' ? '切换到浅色模式' : '切换到深色模式'"
             :title="theme === 'dark' ? '切换到浅色模式' : '切换到深色模式'"
@@ -185,7 +185,7 @@ function signOut() {
             <span class="sparkle" aria-hidden="true">✦</span> 问答
           </button>
           <button
-            class="btn-text-link icon-link theme-toggle"
+            class="btn-text-link icon-link theme-toggle mobile-keep"
             type="button"
             :aria-label="theme === 'dark' ? '切换到浅色模式' : '切换到深色模式'"
             :title="theme === 'dark' ? '切换到浅色模式' : '切换到深色模式'"
@@ -239,18 +239,18 @@ function signOut() {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  color: var(--pen);
-  border-color: var(--pen-soft);
-  background: var(--paper);
-  font-weight: 500;
+  color: var(--ink);
+  border-color: transparent;
+  background: var(--paper-deep);
+  font-weight: 400;
   transition: all var(--dur-1) var(--ease-soft);
 }
 
 .btn-ask-trigger:hover,
 .btn-ask-trigger.btn-ask-active {
   background: var(--pen-soft);
-  color: var(--pen-ink);
-  border-color: var(--pen);
+  color: var(--pen);
+  border-color: transparent;
 }
 
 .sparkle {
@@ -263,7 +263,7 @@ function signOut() {
   border: 0;
   background: none;
   font: inherit;
-  font-size: var(--text-sm);
+  font-size: 13px;
   color: var(--ink-3);
   cursor: pointer;
   white-space: nowrap;
@@ -294,7 +294,7 @@ function signOut() {
 }
 
 .topbar-actions {
-  gap: var(--space-5);
+  gap: var(--space-4);
 }
 
 /* 手机端「更多入口」：评论/操作日志/设置/退出收进这一颗，顶栏不再横向滚动 */
@@ -309,7 +309,7 @@ function signOut() {
   justify-content: center;
   width: 32px;
   height: 32px;
-  border-radius: var(--radius);
+  border-radius: 8px;
   color: var(--ink-2);
   cursor: pointer;
   list-style: none;
@@ -332,12 +332,13 @@ function signOut() {
   z-index: 40;
   display: flex;
   flex-direction: column;
-  min-width: 132px;
+  min-width: 148px;
   padding: var(--space-2);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius);
-  background: var(--surface);
-  box-shadow: 0 8px 24px var(--shadow);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: var(--lift-2);
 }
 
 .topbar-menu-panel a,
@@ -418,7 +419,7 @@ function signOut() {
   }
 
   /* 主题切换在手机上进 ☰ 面板：390px 的顶栏要同时放下站名、导航、问答、写笔记 */
-  .theme-toggle {
+  .theme-toggle:not(.mobile-keep) {
     display: none;
   }
 

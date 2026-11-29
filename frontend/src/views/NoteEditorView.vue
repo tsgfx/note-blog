@@ -948,7 +948,7 @@ function isDisabled(tool: ToolDef): boolean {
 }
 
 .title-field {
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
   font-size: var(--text-h2);
   padding: var(--space-2) 0;
 }
