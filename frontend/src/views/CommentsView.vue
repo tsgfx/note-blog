@@ -114,7 +114,7 @@ onMounted(() => load(0))
 </script>
 
 <template>
-  <section class="page comments-admin">
+  <section class="page console comments-admin">
     <header class="page-head">
       <div>
         <h1 class="page-title">评论管理</h1>
@@ -237,15 +237,22 @@ onMounted(() => load(0))
 .comment-rows {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
   list-style: none;
+  background: var(--tile);
+  border-radius: var(--radius-2);
+  overflow: hidden;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.04);
 }
 
 .comment-row {
-  padding: var(--space-4);
-  background: var(--paper);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-2);
+  padding: 16px 18px;
+  background: transparent;
+  border-bottom: 1px solid var(--hairline);
+  border-radius: 0;
+}
+
+.comment-rows > .comment-row:last-child {
+  border-bottom: 0;
 }
 
 .row-author.is-author {
@@ -295,8 +302,7 @@ onMounted(() => load(0))
 
 /* 已隐藏的行降饱和：一眼能看出「这条不在公开页」 */
 .is-hidden {
-  opacity: 0.66;
-  border-style: dashed;
+  opacity: 0.62;
 }
 
 .row-head {

@@ -176,7 +176,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section class="page accounts">
+  <section class="page console accounts">
     <header class="page-head">
       <div>
         <h1 class="page-title">账号整理</h1>
@@ -304,8 +304,12 @@ onBeforeUnmount(() => {
 .acc-input {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: 10px;
   margin-bottom: var(--space-6);
+  padding: 16px 18px;
+  background: var(--tile);
+  border-radius: 14px;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.04);
 }
 
 .acc-label {
@@ -316,10 +320,10 @@ onBeforeUnmount(() => {
 .acc-textarea {
   width: 100%;
   min-height: 8rem;
-  padding: var(--space-3);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius);
-  background: var(--paper);
+  padding: 12px 14px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--paper-deep);
   color: var(--ink);
   font-family: var(--font-mono);
   font-size: var(--text-sm);
@@ -359,9 +363,10 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: var(--space-3);
   padding: var(--space-4);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius);
-  background: var(--paper);
+  border: 0;
+  border-radius: 14px;
+  background: var(--tile);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.04);
   overflow-wrap: anywhere;
 }
 

@@ -722,6 +722,7 @@ function isDisabled(tool: ToolDef): boolean {
         />
       </header>
 
+      <div class="sheet">
       <div class="meta">
         <input v-model="title" class="field title-field" placeholder="标题" aria-label="标题" />
         <div class="meta-row">
@@ -844,25 +845,46 @@ function isDisabled(tool: ToolDef): boolean {
           </div>
         </div>
       </div>
+      </div>
     </template>
   </section>
 </template>
 
 <style scoped>
 .editor {
-  max-width: 1280px;
+  max-width: 1180px;
   margin: 0 auto;
-  padding: var(--space-5) var(--space-5) var(--space-6);
+  padding: 8px var(--space-5) var(--space-6);
+}
+
+/* 编辑器的「纸」：标题、元信息、工具栏、正文都落在同一张白面上，
+   而不是三段各自浮在灰底上。 */
+.sheet {
+  margin-top: 16px;
+  background: var(--tile);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.04);
+}
+
+.sheet .meta .field {
+  border-color: transparent;
+  background: transparent;
 }
 
 .editor-bar {
-  position: relative;
+  position: sticky;
+  top: 48px;
+  z-index: 15;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
-  padding-bottom: var(--space-4);
+  padding: 10px 0;
   border-bottom: 1px solid var(--hairline);
+  background: var(--topbar-veil);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
   flex-wrap: wrap;
 }
 
@@ -908,22 +930,23 @@ function isDisabled(tool: ToolDef): boolean {
   gap: var(--space-4);
 }
 
-/* 模式切换（语雀式的「富文本 / 源码」双页签） */
+/* 模式切换：和笔记页的分段控件同一套做法，灰底轨道 + 白滑块 */
 .mode-switch {
   display: inline-flex;
-  padding: 2px;
-  border: 1px solid var(--hairline);
-  border-radius: 8px;
-  background: var(--surface);
+  gap: 2px;
+  padding: 3px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--chip);
 }
 
 .mode-btn {
-  padding: 3px 12px;
+  padding: 4px 12px;
   border: none;
-  border-radius: 6px;
+  border-radius: 8px;
   background: transparent;
-  color: var(--ink-3);
-  font-size: var(--text-xs);
+  color: var(--ink-2);
+  font-size: 13px;
   cursor: pointer;
   transition:
     color var(--dur-1),
@@ -931,8 +954,9 @@ function isDisabled(tool: ToolDef): boolean {
 }
 
 .mode-btn.is-active {
-  background: var(--pen);
-  color: var(--paper);
+  background: var(--tile);
+  color: var(--ink);
+  box-shadow: var(--lift-1);
 }
 
 .visually-hidden {
@@ -944,13 +968,15 @@ function isDisabled(tool: ToolDef): boolean {
 }
 
 .meta {
-  padding: var(--space-5) 0 var(--space-4);
+  padding: 20px 22px 0;
 }
 
 .title-field {
   font-family: var(--font-sans);
-  font-size: var(--text-h2);
-  padding: var(--space-2) 0;
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  padding: 4px 0;
 }
 
 .meta-row {
@@ -970,7 +996,7 @@ function isDisabled(tool: ToolDef): boolean {
   align-items: center;
   flex-wrap: wrap;
   gap: 2px;
-  padding: 6px 0 var(--space-3);
+  padding: 8px 16px;
   border-top: 1px solid var(--hairline);
 }
 
@@ -1060,10 +1086,26 @@ function isDisabled(tool: ToolDef): boolean {
 
 .frame.rich {
   overflow: auto;
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius);
-  background: var(--surface);
-  padding: var(--space-4) var(--space-5);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 8px 22px 22px;
+}
+
+/* 正文区本身就是光标所在处，再套一圈焦点环会把整张纸描成蓝色。
+   全局 .frame:focus-within 还会给外框加 4px 蓝色外环，这里一并收掉。 */
+.frame.rich,
+.frame.rich:focus-within,
+.frame.rich :deep(.ProseMirror:focus),
+.frame.rich :deep(.ProseMirror:focus-visible) {
+  outline: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.editor .btn {
+  border-radius: 10px;
+  height: 32px;
 }
 
 .frame.rich.is-dragging {
@@ -1250,6 +1292,13 @@ function isDisabled(tool: ToolDef): boolean {
 }
 
 @media (max-width: 760px) {
+  /* 顶栏在手机上分两行：状态一行、按钮一行，按钮自己再折行 */
+  .editor-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
   /* 模式切换 + 插入图片 + 取消/保存/保存并发布 在 390px 里排不下（约 447px），
      让它们自己折行，而不是把整页顶出一条横向滚动 */
   .bar-actions {

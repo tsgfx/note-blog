@@ -10,6 +10,10 @@
   --ink-2: #6e6e73;
   --ink-3: #86868b;
   --hairline: #d2d2d7;
+  /* 旧别名：评论列表等组件一直在用 --rule / --radius-2，
+     这两个名字此前没定义，边框和圆角被浏览器当成无效值静默忽略。 */
+  --rule: var(--hairline);
+  --radius-2: 14px;
   --pen: #0071e3;
   --pen-ink: #0066cc;
   --pen-soft: #e8f1fb;
@@ -326,6 +330,72 @@ p {
   max-width: var(--page);
   margin: 0 auto;
   padding: 64px var(--space-5) 96px;
+}
+
+/* ───────── 控制台：管理页与营销页分开算字号 ─────────
+   首页/博客是产品页，标题 64px；这里的读者是站主本人，字号收一档，
+   列表和表单才有密度。 */
+.console {
+  max-width: 1120px;
+  padding-top: 88px;
+}
+
+.console .page-head {
+  margin-bottom: 28px;
+}
+
+.console .page-title {
+  font-size: 34px;
+  letter-spacing: -0.012em;
+}
+
+.console .page-note {
+  margin-top: 6px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--ink-3);
+}
+
+/* 列表装进一张白色面板，行与行之间是内缩的发丝线，而不是满幅分割 */
+.console .rows {
+  border-top: 0;
+  background: var(--tile);
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.04);
+}
+
+.console .rows > .row {
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.console .rows > .row:last-child {
+  border-bottom: 0;
+}
+
+/* 控制台里的按钮是矩形的（系统设置里没有药丸按钮），高度也收一档 */
+.console .btn {
+  height: 34px;
+  padding: 0 15px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+.console .btn-sm {
+  height: 28px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+.console .btn-text {
+  height: auto;
+  padding: 4px 0;
+  border-radius: 0;
+}
+
+.console .field {
+  border-radius: 10px;
 }
 
 .page-head {
@@ -777,7 +847,7 @@ p {
   outline: none;
   border-color: var(--pen);
   background: var(--surface);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--pen) 16%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--pen) 16%, transparent);
 }
 
 .field-label {
