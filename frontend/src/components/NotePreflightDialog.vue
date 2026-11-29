@@ -195,7 +195,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 }
 
 .pf-title {
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
   font-size: var(--text-h3);
 }
 

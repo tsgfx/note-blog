@@ -1473,7 +1473,7 @@ onBeforeUnmount(() => {
 }
 
 .empty-title {
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
   font-size: var(--text-h3);
   color: var(--ink);
 }

@@ -53,7 +53,7 @@ const graphData = computed(() => {
         id: `post:${post.slug}`,
         label: post.title,
         type: 'post' as const,
-        href: `/blog/${post.slug}`,
+        href: router.resolve({ name: 'blog-detail', params: { slug: post.slug } }).href,
         meta: `${post.publishedAt?.slice(0, 10) ?? ''}${post.viewCount != null ? ` · ${post.viewCount} 阅` : ''}`,
         degree: post.tags.length,
         excerpt: post.summary,

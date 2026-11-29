@@ -1,41 +1,24 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { monthDaySpaced } from '../lib/date'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 import { getBlogStats, listPublishedNotes, type BlogStats, type NoteSummary } from '../api/notes'
 import { isLoggedIn } from '../api/auth'
 import { profile } from '../lib/profile'
 import KnowledgeGraph from '../components/KnowledgeGraph.vue'
 
 const stats = ref<BlogStats>({ published: 0, tags: 0 })
-const statsReady = ref(false)
-const libraryVisible = ref(false)
-const libraryRan = ref(false)
 const posts = ref<NoteSummary[]>([])
 const postsFailed = ref(false)
 const libraryReady = ref(false)
+const router = useRouter()
 const signedIn = isLoggedIn()
 const reduceMotion = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-const metricShown = reactive(profile.highlights.map(() => 0))
+const metricShown = reactive(profile.highlights.map((item) => item.value))
 const counts = reactive({ published: 0, tags: 0 })
 const recentPosts = computed(() => posts.value.slice(0, 4))
 
-function countTo(target: number, decimals: number, assign: (value: number) => void) {
-  if (reduceMotion) {
-    assign(target)
-    return
-  }
-  const duration = 900
-  const start = performance.now()
-  const step = (now: number) => {
-    const progress = Math.min(1, (now - start) / duration)
-    const eased = 1 - Math.pow(1 - progress, 3)
-    assign(Number((target * eased).toFixed(decimals)))
-    if (progress < 1) window.requestAnimationFrame(step)
-  }
-  window.requestAnimationFrame(step)
-}
 
 /** 首页图谱只用真实公开内容：文章是节点，标签是连接它们的主题节点。 */
 const graphData = computed(() => {
@@ -47,7 +30,7 @@ const graphData = computed(() => {
       id: `post:${post.slug}`,
       label: post.title,
       type: 'post' as const,
-      href: `/blog/${post.slug}`,
+      href: router.resolve({ name: 'blog-detail', params: { slug: post.slug } }).href,
       meta: `${post.publishedAt?.slice(0, 10) ?? ''}${post.viewCount != null ? ` · ${post.viewCount} 阅` : ''}`,
       degree: post.tags.length,
     })),
@@ -68,10 +51,8 @@ const graphData = computed(() => {
   return { nodes, edges }
 })
 
-/* ───────── 进场与数字：统计数据回来之前绝不把 0 播出去 ───────── */
+/* ───────── 进场：只做滚动渐显，数字直接按真实值渲染 ───────── */
 let revealObserver: IntersectionObserver | null = null
-let metricObserver: IntersectionObserver | null = null
-let libraryObserver: IntersectionObserver | null = null
 const metricsEl = ref<HTMLElement>()
 const libraryEl = ref<HTMLElement>()
 
@@ -85,60 +66,20 @@ async function observeReveals() {
   nodes.forEach((el) => revealObserver?.observe(el))
 }
 
-function runMetrics() {
-  profile.highlights.forEach((item, index) => {
-    window.setTimeout(() => countTo(item.value, item.decimals, (value) => (metricShown[index] = value)), index * 70)
-  })
-}
-
-function runLibrary() {
-  countTo(stats.value.published, 0, (value) => (counts.published = value))
-  countTo(stats.value.tags, 0, (value) => (counts.tags = value))
-}
-
-function maybeRunLibrary() {
-  if (libraryRan.value || !libraryVisible.value || !statsReady.value) return
-  libraryRan.value = true
-  runLibrary()
-}
-
 onMounted(async () => {
   if ('IntersectionObserver' in window) {
     revealObserver = new IntersectionObserver(
       (entries) => entries.forEach((entry) => entry.isIntersecting && entry.target.classList.add('is-in')),
       { rootMargin: '-8% 0px -10% 0px' },
     )
-    metricObserver = new IntersectionObserver(
-      (entries) => {
-        if (!entries.some((entry) => entry.isIntersecting)) return
-        runMetrics()
-        metricObserver?.disconnect()
-      },
-      { threshold: 0.3 },
-    )
-    libraryObserver = new IntersectionObserver(
-      (entries) => {
-        if (!entries.some((entry) => entry.isIntersecting)) return
-        libraryVisible.value = true
-        maybeRunLibrary()
-        libraryObserver?.disconnect()
-      },
-      { threshold: 0.28 },
-    )
-    if (metricsEl.value) metricObserver.observe(metricsEl.value)
-    if (libraryEl.value) libraryObserver.observe(libraryEl.value)
-  } else {
-    runMetrics()
-    libraryVisible.value = true
-    maybeRunLibrary()
   }
   await observeReveals()
 
   const [statsResult, postsResult] = await Promise.allSettled([getBlogStats(), listPublishedNotes(0, 12)])
   if (statsResult.status === 'fulfilled') {
     stats.value = statsResult.value
-    statsReady.value = true
-    maybeRunLibrary()
+    counts.published = stats.value.published
+    counts.tags = stats.value.tags
   }
   postsFailed.value = postsResult.status === 'rejected'
   posts.value = postsResult.status === 'fulfilled' ? postsResult.value.content : []
@@ -161,8 +102,6 @@ async function retryPosts() {
 
 onBeforeUnmount(() => {
   revealObserver?.disconnect()
-  metricObserver?.disconnect()
-  libraryObserver?.disconnect()
 })
 
 /** 外链与 mailto 新开窗口；/api 下的地址交给浏览器直连；其余走路由 */
@@ -372,7 +311,7 @@ function scrollToTop() {
 <style scoped>
 .home {
   width: 100%;
-  max-width: 1120px;
+  max-width: 980px;
   margin: 0 auto;
   padding: 0 24px 80px;
 }
@@ -409,10 +348,10 @@ function scrollToTop() {
 
 .site-title {
   margin-top: 18px;
-  font-size: clamp(56px, 9vw, 104px);
+  font-size: clamp(48px, 6vw, 64px);
   font-weight: 600;
-  line-height: 1.02;
-  letter-spacing: -0.045em;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
 }
 
 .latin {
@@ -433,8 +372,8 @@ function scrollToTop() {
 }
 
 .role {
-  margin-top: 44px;
-  font-size: clamp(26px, 3.4vw, 40px);
+  margin-top: 36px;
+  font-size: clamp(22px, 2.4vw, 28px);
   font-weight: 600;
   line-height: 1.15;
   letter-spacing: -0.025em;
@@ -442,10 +381,10 @@ function scrollToTop() {
 
 .intro {
   max-width: 34rem;
-  margin: 16px auto 0;
+  margin: 14px auto 0;
   color: var(--ink-2);
-  font-size: 19px;
-  line-height: 1.55;
+  font-size: 17px;
+  line-height: 1.6;
 }
 
 .actions {
@@ -960,8 +899,8 @@ function scrollToTop() {
   }
 
   .site-title {
-    font-size: clamp(48px, 15vw, 68px);
-    letter-spacing: -0.035em;
+    font-size: clamp(40px, 12vw, 52px);
+    letter-spacing: -0.02em;
   }
 
   .role {
