@@ -69,7 +69,7 @@ h1 {
 }
 
 .list h2::before {
-  content: counter(plate, cjk-ideographic) "、";
+  content: counter(plate, cjk-ideographic) '、';
   margin-right: 4px;
   color: var(--pen);
 }

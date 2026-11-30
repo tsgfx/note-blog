@@ -93,7 +93,7 @@ h2 {
 
 h2::before {
   counter-increment: sec;
-  content: counter(sec, cjk-ideographic) "、";
+  content: counter(sec, cjk-ideographic) '、';
   color: var(--pen);
 }
 
