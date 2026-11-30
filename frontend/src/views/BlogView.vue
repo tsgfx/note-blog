@@ -225,16 +225,21 @@ h1 {
 }
 
 .year {
-  margin-top: 64px;
+  margin-top: 60px;
 }
 
 .year h2 {
-  margin: 0 0 14px;
-  font-family: var(--font-serif);
-  font-size: 19px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  color: var(--ink-3);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 16px;
+  padding: 3px 10px;
+  border: 1px solid var(--pen);
+  color: var(--pen);
+  font-family: var(--font-num);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
 }
 
 .rows {
@@ -245,9 +250,10 @@ h1 {
 
 .entry {
   display: grid;
-  grid-template-columns: 92px minmax(0, 1fr);
-  gap: 16px;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 18px;
   padding: 16px 0;
+  border-bottom: 1px solid var(--hairline);
 }
 
 .row + .entry {
@@ -271,8 +277,8 @@ time {
   font-family: var(--font-serif);
   font-size: 18px;
   font-weight: 600;
-  line-height: 1.5;
-  letter-spacing: 0.01em;
+  line-height: 1.55;
+  letter-spacing: 0.03em;
 }
 
 .title:hover {

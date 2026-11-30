@@ -1,41 +1,42 @@
 /* 设计令牌：纸、墨、钢笔绿、荧光黄。只在这里定义颜色、字体和间距。 */
+/* 设计令牌：水墨 —— 宣纸、松烟墨、印章朱砂。 */
 :root {
-  --paper: #fafaf7;
-  --paper-deep: #f1f1ec;
-  --ink: #1c2326;
-  --ink-2: #5d666b;
-  --ink-3: #8a9296;
-  --hairline: #e2e4df;
-  --pen: #2f5d57;
-  --pen-ink: #244a45;
-  --pen-soft: #e4ece9;
-  --highlight: #f6e7a6;
-  --danger: #a4433a;
-  --surface: #ffffff;
-  --on-pen: #ffffff;
-  --on-danger: #ffffff;
-  --code-keyword: #8a3b2e;
-  --code-number: #7a5c12;
-  --scrim: rgba(28, 35, 38, 0.32);
+  --paper: #f7f5ef;
+  --paper-deep: #efece3;
+  --ink: #141414;
+  --ink-2: #474744;
+  --ink-3: #6f6c64;
+  --hairline: #d9d5c9;
+  --pen: #a3302a;
+  --pen-ink: #8a2823;
+  --pen-soft: #f1e3de;
+  --highlight: #ece4c8;
+  --danger: #a3302a;
+  --surface: #fffdf8;
+  --on-pen: #fffdf8;
+  --on-danger: #fffdf8;
+  --code-keyword: #8a2823;
+  --code-number: #6b5a2a;
+  --scrim: rgba(20, 20, 20, 0.32);
   /* 问答抽屉的宽度。桌面端抽屉打开时主内容靠这个值整体左移（见 .main 的 ask-open 规则），
      抽屉本体也用它，两处必须同源，改宽度只动这一行。 */
   --ask-drawer-w: min(500px, 100vw);
-  --shadow: rgba(28, 35, 38, 0.18);
-  --toast-bg: #1c2326;
-  --toast-fg: #fafaf7;
-  --ok: #8fc7b4;
-  --code-bg: #f4f4f1;
-  --code-bar: #e9e9e4;
-  --code-border: #dcdfd9;
+  --shadow: rgba(20, 20, 20, 0.16);
+  --toast-bg: #141414;
+  --toast-fg: #f7f5ef;
+  --ok: #4f6b52;
+  --code-bg: #f1eee5;
+  --code-bar: #e7e3d7;
+  --code-border: #d9d5c9;
 
-  /* 层次与动效。视觉识别仍是纸墨，这几项只负责「有没有反馈」 */
-  --row-hover: rgba(47, 93, 87, 0.05);
-  --row-active: rgba(47, 93, 87, 0.09);
-  --skeleton: #ecece7;
-  --skeleton-sheen: rgba(255, 255, 255, 0.72);
-  --lift-1: 0 1px 2px rgba(28, 35, 38, 0.05);
-  --lift-2: 0 2px 4px rgba(28, 35, 38, 0.05), 0 12px 28px -16px rgba(28, 35, 38, 0.28);
-  --lift-3: 0 24px 64px -24px rgba(28, 35, 38, 0.36);
+  /* 层次与动效 */
+  --row-hover: rgba(20, 20, 20, 0.035);
+  --row-active: rgba(163, 48, 42, 0.08);
+  --skeleton: #eae6db;
+  --skeleton-sheen: rgba(255, 253, 248, 0.72);
+  --lift-1: 0 1px 2px rgba(20, 20, 20, 0.04);
+  --lift-2: 0 2px 8px rgba(20, 20, 20, 0.06);
+  --lift-3: 0 18px 48px -22px rgba(20, 20, 20, 0.3);
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-soft: cubic-bezier(0.4, 0, 0.2, 1);
@@ -43,20 +44,22 @@
   --dur-2: 180ms;
   --dur-3: 280ms;
 
-  /* 首页的墨晕背景：极低透明度，只在空白处流动，不压文字 */
-  /* 首页首屏的细网格，以及卡片被指针照到的暖光 */
+  /* 宣纸底纹与墨晕：极淡，只在留白处 */
+  --fiber: rgba(120, 110, 90, 0.028);
+  --wash-1: rgba(40, 60, 70, 0.055);
+  --wash-2: rgba(163, 48, 42, 0.035);
 
   --font-serif: 'Songti SC', 'STSong', 'Noto Serif CJK SC', 'Source Han Serif SC', Georgia, serif;
   --font-sans: -apple-system, 'PingFang SC', 'Hiragino Sans GB', 'Helvetica Neue', Arial, sans-serif;
   --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 
-  /* 角色化字体：三套方向只改这四个映射，视图里不直接点名具体字体 */
+  /* 角色化字体：标题与正文都用宋体，界面用黑体，数字用等宽 */
   --font-display: var(--font-serif);
-  --font-body: var(--font-sans);
+  --font-body: var(--font-serif);
   --font-ui: var(--font-sans);
   --font-num: var(--font-mono);
 
-  /* 外壳与层级：sticky 偏移、弹层顺序都从这里取，组件里不写字面量 */
+  /* 外壳与层级 */
   --topbar-h: 56px;
   --z-sticky: 12;
   --z-progress: 19;
@@ -89,47 +92,50 @@
   --space-6: 36px;
   --space-7: 56px;
 
-  --radius: 4px;
-  --measure: 40rem;
+  --radius: 2px;
+  --measure: 38rem;
   --page: 1120px;
 
   color-scheme: light;
 }
 
-/* 深色令牌。由 index.html 在首屏渲染前设置 data-theme，避免闪烁。 */
 :root[data-theme='dark'] {
-  --paper: #151a1c;
-  --paper-deep: #1e2528;
-  --surface: #1b2124;
-  --ink: #e7e9e5;
-  --ink-2: #aab2b5;
-  --ink-3: #7f898d;
-  --hairline: #2d3538;
-  --pen: #8cc4b6;
-  --pen-ink: #b4ddd1;
-  --pen-soft: #213531;
-  --on-pen: #10201c;
-  --danger: #e8948a;
+  --paper: #131312;
+  --paper-deep: #1b1a18;
+  --surface: #191816;
+  --ink: #ece9e1;
+  --ink-2: #b0aba1;
+  --ink-3: #8b877d;
+  --hairline: #2e2c28;
+  --pen: #d87a70;
+  --pen-ink: #eda097;
+  --pen-soft: #2c1c1a;
+  --on-pen: #1a0f0d;
+  --danger: #e08a80;
   --on-danger: #1a0f0d;
-  --highlight: #5b4e1e;
-  --code-keyword: #e5a08f;
-  --code-number: #e0c46e;
-  --scrim: rgba(0, 0, 0, 0.55);
-  --shadow: rgba(0, 0, 0, 0.45);
-  --toast-bg: #e7e9e5;
-  --toast-fg: #151a1c;
-  --ok: #7fbfae;
-  --code-bg: #1b2023;
-  --code-bar: #262c30;
-  --code-border: #343c41;
+  --highlight: #3a3524;
+  --code-keyword: #e0a193;
+  --code-number: #d8c384;
+  --scrim: rgba(0, 0, 0, 0.6);
+  --shadow: rgba(0, 0, 0, 0.5);
+  --toast-bg: #ece9e1;
+  --toast-fg: #131312;
+  --ok: #8fb394;
+  --code-bg: #171614;
+  --code-bar: #201f1c;
+  --code-border: #2e2c28;
 
-  --row-hover: rgba(140, 196, 182, 0.07);
-  --row-active: rgba(140, 196, 182, 0.12);
-  --skeleton: #232b2e;
-  --skeleton-sheen: rgba(255, 255, 255, 0.06);
-  --lift-1: 0 1px 2px rgba(0, 0, 0, 0.3);
-  --lift-2: 0 2px 4px rgba(0, 0, 0, 0.3), 0 12px 28px -16px rgba(0, 0, 0, 0.6);
-  --lift-3: 0 24px 64px -24px rgba(0, 0, 0, 0.7);
+  --row-hover: rgba(236, 233, 225, 0.04);
+  --row-active: rgba(216, 122, 112, 0.12);
+  --skeleton: #201f1c;
+  --skeleton-sheen: rgba(255, 255, 255, 0.05);
+  --lift-1: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --lift-2: 0 2px 8px rgba(0, 0, 0, 0.45);
+  --lift-3: 0 20px 56px -20px rgba(0, 0, 0, 0.7);
+
+  --fiber: rgba(220, 210, 190, 0.022);
+  --wash-1: rgba(120, 160, 170, 0.05);
+  --wash-2: rgba(216, 122, 112, 0.04);
 
   color-scheme: dark;
 }
@@ -148,11 +154,15 @@ body,
 }
 
 body {
-  font-family: var(--font-sans);
+  font-family: var(--font-body);
   font-size: var(--text-md);
-  line-height: 1.6;
+  line-height: 1.75;
   color: var(--ink);
-  background: var(--paper);
+  background-color: var(--paper);
+  background-image:
+    radial-gradient(120% 70% at 78% -10%, var(--wash-1), transparent 60%),
+    radial-gradient(80% 50% at 8% 8%, var(--wash-2), transparent 65%),
+    repeating-linear-gradient(0deg, var(--fiber) 0 1px, transparent 1px 7px);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -233,6 +243,11 @@ p {
 .nav a.router-link-active,
 .nav a.is-active {
   color: var(--ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--pen);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 7px;
 }
 
 .topbar-actions {
@@ -320,6 +335,15 @@ p {
 }
 
 /* ───────── 阅读排版 ───────── */
+.library,
+.editor,
+.settings,
+.comments-admin,
+.audit,
+.accounts {
+  font-family: var(--font-ui);
+}
+
 .prose {
   font-family: var(--font-serif);
   font-size: var(--text-read);

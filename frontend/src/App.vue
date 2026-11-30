@@ -47,7 +47,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onGlobalKeydown))
           </g>
           <circle cx="21.4" cy="21.2" r="1.7" fill="currentColor" />
         </svg>
-        <span>一隅</span>
+        <span class="mark-name">一隅</span>
+        <span class="seal" aria-hidden="true">隅</span>
       </RouterLink>
 
       <nav class="nav" aria-label="主导航">
@@ -107,6 +108,27 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onGlobalKeydown))
   width: 18px;
   height: 18px;
   flex: none;
+}
+
+.mark-name {
+  letter-spacing: 0.06em;
+}
+
+/* 印章：白文朱底，微微歪一点，像盖上去的 */
+.seal {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-left: 2px;
+  border-radius: 2px;
+  background: var(--pen);
+  color: var(--on-pen);
+  font-family: var(--font-serif);
+  font-size: 12px;
+  line-height: 1;
+  transform: rotate(-3deg);
+  opacity: 0.92;
 }
 
 .theme-toggle {

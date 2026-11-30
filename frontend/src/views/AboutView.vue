@@ -55,9 +55,10 @@ const now = [
 
 <style scoped>
 .about {
-  max-width: 680px;
+  max-width: 660px;
   margin: 0 auto;
   padding: 88px 24px 0;
+  counter-reset: sec;
 }
 
 h1 {
@@ -80,11 +81,27 @@ section {
 }
 
 h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   margin: 0 0 18px;
   font-family: var(--font-serif);
   font-size: 20px;
   font-weight: 600;
   letter-spacing: 0.04em;
+}
+
+h2::before {
+  counter-increment: sec;
+  content: counter(sec, cjk-ideographic) "、";
+  color: var(--pen);
+}
+
+h2::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--hairline);
 }
 
 .now {

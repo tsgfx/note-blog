@@ -30,6 +30,11 @@ onMounted(load)
 
 <template>
   <div class="home">
+    <aside class="vertical-title" aria-hidden="true">
+      <span class="vt-text">一隅笔记</span>
+      <span class="vt-seal">印</span>
+    </aside>
+
     <header class="intro">
       <h1>一隅笔记</h1>
       <p class="byline">{{ profile.name }} · {{ profile.latin }} · {{ profile.handle }}</p>
@@ -78,32 +83,87 @@ onMounted(load)
 
 <style scoped>
 .home {
-  max-width: 680px;
+  position: relative;
+  max-width: 660px;
   margin: 0 auto;
-  padding: 80px 24px 0;
+  padding: 88px 24px 0;
+  counter-reset: sec;
+}
+
+/* 右侧竖排题签：桌面端才出现，像卷轴上的题款 */
+.vertical-title {
+  position: absolute;
+  top: 96px;
+  right: -136px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+
+.vt-text {
+  writing-mode: vertical-rl;
+  font-family: var(--font-serif);
+  font-size: 26px;
+  letter-spacing: 0.32em;
+  color: var(--ink-2);
+}
+
+.vt-seal {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--pen);
+  color: var(--pen);
+  font-family: var(--font-serif);
+  font-size: 14px;
+  transform: rotate(2deg);
+}
+
+@media (max-width: 1023px) {
+  .vertical-title {
+    display: none;
+  }
+}
+
+/* 首屏右上角一团淡墨：只在留白处，不压字 */
+.home::before {
+  content: '';
+  position: absolute;
+  top: -60px;
+  right: -120px;
+  width: 460px;
+  height: 460px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--wash-1), transparent 72%);
+  filter: blur(6px);
+  pointer-events: none;
+  z-index: -1;
 }
 
 .intro h1 {
-  margin: 0 0 10px;
+  margin: 0 0 12px;
   font-family: var(--font-serif);
-  font-size: clamp(38px, 5vw, 52px);
+  font-size: clamp(38px, 5vw, 54px);
   font-weight: 600;
-  line-height: 1.15;
-  letter-spacing: 0.01em;
+  line-height: 1.12;
+  letter-spacing: 0.08em;
 }
 
 .byline {
   margin: 0;
   color: var(--ink-3);
-  font-size: 14px;
-  letter-spacing: 0.02em;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  letter-spacing: 0.04em;
 }
 
 .lead {
-  margin: 18px 0 0;
+  margin: 20px 0 0;
   color: var(--ink-2);
   font-size: 17px;
-  line-height: 1.85;
+  line-height: 1.95;
 }
 
 .lead + .lead {
@@ -115,17 +175,27 @@ section {
 }
 
 h2 {
-  margin: 0 0 20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 22px;
   font-family: var(--font-serif);
-  font-size: 19px;
+  font-size: 20px;
   font-weight: 600;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.1em;
 }
 
-.rows {
-  margin: 0;
-  padding: 0;
-  list-style: none;
+h2::before {
+  counter-increment: sec;
+  content: counter(sec, cjk-ideographic) "、";
+  color: var(--pen);
+}
+
+h2::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--hairline);
 }
 
 .entries {
@@ -134,16 +204,16 @@ h2 {
   list-style: none;
 }
 
-.entries li + li {
-  margin-top: 2px;
+.entries li {
+  border-bottom: 1px solid var(--hairline);
 }
 
 .entries a {
   display: grid;
-  grid-template-columns: 92px minmax(0, 1fr);
-  gap: 16px;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 18px;
   align-items: baseline;
-  padding: 9px 0;
+  padding: 13px 0;
   color: inherit;
 }
 
@@ -151,9 +221,14 @@ h2 {
   text-decoration: none;
 }
 
+.entries a:hover .title {
+  color: var(--pen);
+}
+
 .entries time {
   color: var(--ink-3);
-  font-size: 13px;
+  font-family: var(--font-num);
+  font-size: 12.5px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -161,9 +236,20 @@ h2 {
   font-family: var(--font-serif);
   font-size: 18px;
   font-weight: 600;
-  letter-spacing: 0.01em;
+  letter-spacing: 0.03em;
   line-height: 1.6;
   color: var(--ink);
+}
+
+@media (max-width: 560px) {
+  .home {
+    padding-top: 56px;
+  }
+
+  .entries a {
+    grid-template-columns: 84px minmax(0, 1fr);
+    gap: 12px;
+  }
 }
 
 .entries a:hover .title {

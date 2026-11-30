@@ -47,10 +47,17 @@ h1 {
   margin: 56px 0 0;
   padding: 0;
   list-style: none;
+  counter-reset: plate;
+}
+
+.list li {
+  counter-increment: plate;
+  padding-top: 24px;
+  border-top: 1px solid var(--hairline);
 }
 
 .list li + li {
-  margin-top: 44px;
+  margin-top: 36px;
 }
 
 .list h2 {
@@ -58,7 +65,13 @@ h1 {
   font-family: var(--font-serif);
   font-size: 22px;
   font-weight: 600;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.06em;
+}
+
+.list h2::before {
+  content: counter(plate, cjk-ideographic) "、";
+  margin-right: 4px;
+  color: var(--pen);
 }
 
 .list p {

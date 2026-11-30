@@ -722,6 +722,16 @@ onBeforeUnmount(() => {
   max-width: 1040px;
 }
 
+.reader :deep(.prose > p:first-of-type::first-letter) {
+  float: left;
+  font-family: var(--font-display);
+  font-size: 3.2em;
+  line-height: 0.9;
+  padding: 6px 12px 0 0;
+  color: var(--pen);
+  font-weight: 600;
+}
+
 .reader-head {
   max-width: var(--measure);
   margin-bottom: var(--space-6);
