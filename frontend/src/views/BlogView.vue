@@ -140,7 +140,7 @@ watch(
       <section v-for="group in groups" :key="group.year" class="year">
         <h2>{{ group.year }}</h2>
         <ol class="entries">
-          <li v-for="post in group.items" :key="post.id" class="row">
+          <li v-for="post in group.items" :key="post.id" class="entry">
             <time>{{ dateDot(post.publishedAt) }}</time>
             <div class="body">
               <RouterLink class="title" :to="{ name: 'blog-detail', params: { slug: post.slug } }">
@@ -259,6 +259,11 @@ time {
   font-size: 13px;
   font-variant-numeric: tabular-nums;
   padding-top: 3px;
+}
+
+.body {
+  /* 网格项默认 min-width:auto，长摘要会把整行撑出视口 */
+  min-width: 0;
 }
 
 .title {
