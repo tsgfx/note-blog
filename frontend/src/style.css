@@ -31,7 +31,6 @@
   /* 层次与动效。视觉识别仍是纸墨，这几项只负责「有没有反馈」 */
   --row-hover: rgba(47, 93, 87, 0.05);
   --row-active: rgba(47, 93, 87, 0.09);
-  --topbar-veil: rgba(250, 250, 247, 0.82);
   --skeleton: #ecece7;
   --skeleton-sheen: rgba(255, 255, 255, 0.72);
   --lift-1: 0 1px 2px rgba(28, 35, 38, 0.05);
@@ -45,16 +44,33 @@
   --dur-3: 280ms;
 
   /* 首页的墨晕背景：极低透明度，只在空白处流动，不压文字 */
-  --aurora-1: rgba(47, 93, 87, 0.14);
-  --aurora-2: rgba(246, 231, 166, 0.34);
-  --spot: rgba(47, 93, 87, 0.07);
   /* 首页首屏的细网格，以及卡片被指针照到的暖光 */
-  --grid-line: rgba(47, 93, 87, 0.055);
-  --glow-warm: rgba(246, 231, 166, 0.62);
 
   --font-serif: 'Songti SC', 'STSong', 'Noto Serif CJK SC', 'Source Han Serif SC', Georgia, serif;
   --font-sans: -apple-system, 'PingFang SC', 'Hiragino Sans GB', 'Helvetica Neue', Arial, sans-serif;
   --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  /* 角色化字体：三套方向只改这四个映射，视图里不直接点名具体字体 */
+  --font-display: var(--font-serif);
+  --font-body: var(--font-sans);
+  --font-ui: var(--font-sans);
+  --font-num: var(--font-mono);
+
+  /* 外壳与层级：sticky 偏移、弹层顺序都从这里取，组件里不写字面量 */
+  --topbar-h: 56px;
+  --z-sticky: 12;
+  --z-progress: 19;
+  --z-topbar: 20;
+  --z-float: 25;
+  --z-quote: 50;
+  --z-drawer: 60;
+  --z-toast: 60;
+  --z-confirm: 70;
+  --z-lightbox: 80;
+  --z-quick: 80;
+  --z-sheet: 90;
+  --z-preflight: 90;
+  --z-share: 100;
 
   --text-xs: 12px;
   --text-sm: 14px;
@@ -109,18 +125,11 @@
 
   --row-hover: rgba(140, 196, 182, 0.07);
   --row-active: rgba(140, 196, 182, 0.12);
-  --topbar-veil: rgba(21, 26, 28, 0.82);
   --skeleton: #232b2e;
   --skeleton-sheen: rgba(255, 255, 255, 0.06);
   --lift-1: 0 1px 2px rgba(0, 0, 0, 0.3);
   --lift-2: 0 2px 4px rgba(0, 0, 0, 0.3), 0 12px 28px -16px rgba(0, 0, 0, 0.6);
   --lift-3: 0 24px 64px -24px rgba(0, 0, 0, 0.7);
-
-  --aurora-1: rgba(140, 196, 182, 0.13);
-  --aurora-2: rgba(91, 78, 30, 0.4);
-  --spot: rgba(140, 196, 182, 0.08);
-  --grid-line: rgba(140, 196, 182, 0.05);
-  --glow-warm: rgba(91, 78, 30, 0.55);
 
   color-scheme: dark;
 }
@@ -190,38 +199,15 @@ p {
 .topbar {
   position: sticky;
   top: 0;
-  z-index: 20;
+  z-index: var(--z-topbar);
   display: flex;
   align-items: center;
   gap: var(--space-6);
-  height: 56px;
+  height: var(--topbar-h);
   padding: 0 24px;
   /* 不透明底：滚动时内容不会从导航下面透出来 */
   background: var(--paper);
   border-bottom: 1px solid var(--hairline);
-}
-
-.mark {
-  font-family: var(--font-serif);
-  font-size: 17px;
-  color: var(--ink);
-  letter-spacing: 0.02em;
-  /* 图标 + 站名：等宽对齐，悬停时一起变色（svg 用 currentColor） */
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.mark-glyph {
-  width: 18px;
-  height: 18px;
-  display: block;
-  flex: none;
-}
-
-.mark:hover {
-  text-decoration: none;
-  color: var(--pen);
 }
 
 .nav {
@@ -350,7 +336,7 @@ p {
   font-family: var(--font-serif);
   line-height: 1.35;
   margin: 2.2em 0 0.6em;
-  scroll-margin-top: 80px;
+  scroll-margin-top: calc(var(--topbar-h) + 24px);
 }
 
 .prose h1 {
@@ -713,6 +699,12 @@ p {
   color: var(--danger);
 }
 
+.btn-xs {
+  height: 26px;
+  padding: 0 8px;
+  font-size: var(--text-xs);
+}
+
 .btn-sm {
   height: 30px;
   padding: 0 var(--space-3);
@@ -863,31 +855,6 @@ kbd {
 /* ───────── 入场与过渡 ─────────
    原则：位移不超过 10px、时长不超过 280ms、只在「内容出现」和「操作被接受」时用。
    滚动、输入、悬停不加动效，避免用久发虚。 */
-.page-enter-active {
-  transition:
-    opacity var(--dur-2) var(--ease-soft),
-    transform var(--dur-3) var(--ease-out);
-}
-
-.page-leave-active {
-  transition: opacity var(--dur-1) var(--ease-soft);
-}
-
-.page-enter-from {
-  opacity: 0;
-  transform: translateY(8px);
-}
-
-.page-leave-to {
-  opacity: 0;
-}
-
-/* 列表逐行入场。延迟由内联 --i 控制，最多累积 12 行，再多就同时出现 */
-/* 区块入场动画已删除：内容直接以最终状态出现 */
-.rise {
-  animation: none;
-}
-
 @keyframes rise {
   from {
     opacity: 0;

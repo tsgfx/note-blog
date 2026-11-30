@@ -751,7 +751,7 @@ async function submit() {
 .integrity-path {
   background: rgba(0, 0, 0, 0.05);
   padding: 1px 4px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius);
   font-family: var(--font-mono);
   font-size: 11px;
 }

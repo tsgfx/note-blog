@@ -701,10 +701,10 @@ onBeforeUnmount(() => {
 
 .progress {
   position: fixed;
-  top: 55px;
+  top: calc(var(--topbar-h) - 1px);
   right: 0;
   left: 0;
-  z-index: 19;
+  z-index: var(--z-progress);
   height: 2px;
   background: transparent;
   pointer-events: none;
@@ -955,7 +955,7 @@ onBeforeUnmount(() => {
   position: fixed;
   right: var(--space-5);
   bottom: var(--space-6);
-  z-index: 25;
+  z-index: var(--z-float);
   display: grid;
   place-items: center;
   width: 38px;
@@ -1004,7 +1004,7 @@ onBeforeUnmount(() => {
 .lightbox {
   position: fixed;
   inset: 0;
-  z-index: 80;
+  z-index: var(--z-lightbox);
   display: grid;
   place-items: center;
   padding: var(--space-5);
@@ -1238,7 +1238,7 @@ onBeforeUnmount(() => {
     position: fixed;
     left: var(--space-4);
     bottom: var(--space-6);
-    z-index: 25;
+    z-index: var(--z-float);
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -1278,7 +1278,7 @@ onBeforeUnmount(() => {
 .toc-sheet-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 90;
+  z-index: var(--z-sheet);
   background: rgba(12, 16, 17, 0.45);
   backdrop-filter: blur(2px);
   display: flex;
@@ -1457,7 +1457,7 @@ onBeforeUnmount(() => {
 .floating-quote-btn {
   position: fixed;
   transform: translateX(-50%);
-  z-index: 50;
+  z-index: var(--z-quote);
   display: inline-flex;
   align-items: center;
   gap: 6px;

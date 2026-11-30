@@ -244,8 +244,8 @@ onMounted(() => load(0))
 .comment-row {
   padding: var(--space-4);
   background: var(--paper);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-2);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
 }
 
 .row-author.is-author {
@@ -264,7 +264,7 @@ onMounted(() => load(0))
 .reply-form {
   margin-top: var(--space-3);
   padding-top: var(--space-3);
-  border-top: 1px dashed var(--rule);
+  border-top: 1px dashed var(--hairline);
 }
 
 .reply-input {
@@ -275,8 +275,8 @@ onMounted(() => load(0))
   line-height: 1.7;
   color: var(--ink);
   background: var(--paper);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-2);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
   resize: vertical;
 }
 
@@ -290,7 +290,7 @@ onMounted(() => load(0))
 
 .reply-count {
   font-size: 0.82rem;
-  color: var(--warn, #a4622a);
+  color: var(--code-number);
 }
 
 /* 已隐藏的行降饱和：一眼能看出「这条不在公开页」 */
@@ -316,26 +316,26 @@ onMounted(() => load(0))
 .badge-hidden {
   padding: 0 var(--space-1);
   font-size: 0.72rem;
-  color: var(--warn, #a4622a);
+  color: var(--code-number);
   border: 1px solid currentColor;
-  border-radius: var(--radius-1);
+  border-radius: var(--radius);
 }
 
 .row-time {
   font-size: 0.78rem;
-  color: var(--ink-faint);
+  color: var(--ink-3);
 }
 
 .row-ip {
   font-family: var(--font-mono, ui-monospace, monospace);
   font-size: 0.75rem;
-  color: var(--ink-faint);
+  color: var(--ink-3);
 }
 
 .row-body {
   font-size: 0.92rem;
   line-height: 1.7;
-  color: var(--ink-soft);
+  color: var(--ink-2);
   white-space: pre-wrap;
   word-break: break-word;
 }
@@ -350,7 +350,7 @@ onMounted(() => load(0))
 
 .row-note {
   font-size: 0.8rem;
-  color: var(--ink-faint);
+  color: var(--ink-3);
   text-decoration: none;
 }
 

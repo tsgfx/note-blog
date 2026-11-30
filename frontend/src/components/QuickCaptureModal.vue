@@ -192,7 +192,7 @@ async function handleSaveAndEdit() {
 .capture-scrim {
   position: fixed;
   inset: 0;
-  z-index: 80;
+  z-index: var(--z-quick);
   display: grid;
   place-items: center;
   padding: var(--space-4);
@@ -204,7 +204,7 @@ async function handleSaveAndEdit() {
   width: min(540px, 100%);
   background: var(--paper);
   border: 1px solid var(--hairline);
-  border-radius: var(--radius-md, 10px);
+  border-radius: var(--radius);
   box-shadow: var(--lift-3);
   display: flex;
   flex-direction: column;
@@ -220,7 +220,7 @@ async function handleSaveAndEdit() {
   justify-content: space-between;
   padding: var(--space-3) var(--space-4);
   border-bottom: 1px solid var(--hairline);
-  background: var(--paper-warm, var(--paper));
+  background: var(--paper);
 }
 
 .capture-title-group {
@@ -236,7 +236,7 @@ async function handleSaveAndEdit() {
 
 .capture-title {
   font-family: var(--font-serif);
-  font-size: var(--text-base);
+  font-size: var(--text-md);
   font-weight: 600;
   margin: 0;
   color: var(--ink);
@@ -286,7 +286,7 @@ async function handleSaveAndEdit() {
   font-size: var(--text-sm);
   font-weight: 500;
   border: 1px solid var(--hairline);
-  border-radius: var(--radius-sm, 6px);
+  border-radius: var(--radius);
   background: var(--paper);
   color: var(--ink);
   outline: none;
@@ -303,7 +303,7 @@ async function handleSaveAndEdit() {
   font-size: var(--text-sm);
   line-height: 1.6;
   border: 1px solid var(--hairline);
-  border-radius: var(--radius-sm, 6px);
+  border-radius: var(--radius);
   background: var(--paper);
   color: var(--ink);
   resize: vertical;
@@ -387,7 +387,7 @@ async function handleSaveAndEdit() {
   justify-content: space-between;
   padding: var(--space-3) var(--space-4);
   border-top: 1px solid var(--hairline);
-  background: var(--paper-warm, var(--paper));
+  background: var(--paper);
 }
 
 .capture-footer-left {

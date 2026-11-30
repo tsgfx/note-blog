@@ -322,7 +322,7 @@ function downloadCanvas(canvas: HTMLCanvasElement) {
 .share-modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 100;
+  z-index: var(--z-share);
   display: flex;
   align-items: center;
   justify-content: center;
