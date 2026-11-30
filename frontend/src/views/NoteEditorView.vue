@@ -860,11 +860,7 @@ function isDisabled(tool: ToolDef): boolean {
 /* 编辑器的「纸」：标题、元信息、工具栏、正文都落在同一张白面上，
    而不是三段各自浮在灰底上。 */
 .sheet {
-  margin-top: 16px;
-  background: var(--tile);
-  border-radius: 16px;
-  overflow: hidden;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.04);
+  margin-top: 8px;
 }
 
 .sheet .meta .field {

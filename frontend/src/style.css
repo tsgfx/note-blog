@@ -2,14 +2,14 @@
 :root {
   --paper: #ffffff;
   --paper-deep: #f5f5f7;
-  /* 页面底色与卡片底色：浅灰页面 + 纯白卡片，深色页面 + 近黑卡片 */
-  --page-bg: #f5f5f7;
+  /* 桌面是浅灰，站点本身是一扇白窗；内容直接铺在白底上，不再叠白卡片 */
+  --page-bg: #e3e3e6;
   --tile: #ffffff;
-  --chip: #e8e8ed;
+  --chip: #e9e9ec;
   --ink: #1d1d1f;
-  --ink-2: #525257;
-  --ink-3: #65656a;
-  --hairline: #d2d2d7;
+  --ink-2: #4a4a4f;
+  --ink-3: #5c5c61;
+  --hairline: #e0e0e4;
   /* 旧别名：评论列表等组件一直在用 --rule / --radius-2，
      这两个名字此前没定义，边框和圆角被浏览器当成无效值静默忽略。 */
   --rule: var(--hairline);
@@ -38,9 +38,10 @@
   --code-border: #d2d2d7;
 
   /* 层次与动效。界面保持安静，这些变量只负责可感知的反馈。 */
-  --row-hover: rgba(0, 0, 0, 0.035);
-  --row-active: rgba(0, 0, 0, 0.07);
-  --topbar-veil: rgba(255, 255, 255, 0.72);
+  --row-hover: rgba(0, 0, 0, 0.045);
+  --row-active: rgba(0, 113, 227, 0.1);
+  --sidebar: rgba(246, 246, 248, 0.86);
+  --topbar-veil: rgba(252, 252, 253, 0.78);
   --skeleton: #f0f0f2;
   --skeleton-sheen: rgba(255, 255, 255, 0.8);
   --lift-1: 0 1px 2px rgba(0, 0, 0, 0.04);
@@ -69,13 +70,13 @@
     'Hiragino Sans GB', Arial, sans-serif;
   --font-mono: 'SF Mono', ui-monospace, Menlo, Consolas, monospace;
 
-  --text-xs: 12px;
-  --text-sm: 14px;
-  --text-md: 17px;
-  --text-lg: 19px;
-  --text-h3: 21px;
-  --text-h2: 28px;
-  --text-h1: 40px;
+  --text-xs: 11px;
+  --text-sm: 13px;
+  --text-md: 15px;
+  --text-lg: 17px;
+  --text-h3: 20px;
+  --text-h2: 26px;
+  --text-h1: 34px;
   --text-read: 18px;
 
   --space-1: 4px;
@@ -86,26 +87,30 @@
   --space-6: 36px;
   --space-7: 64px;
 
-  --radius: 12px;
+  --radius: 8px;
   --pill: 980px;
   --measure: 42rem;
   --page: 1024px;
+  /* 控制件的圆角：按钮/输入 6px，浮层 10px。界面里没有 18/24 的大圆角 */
+  --r-control: 6px;
+  --r-float: 10px;
 
   color-scheme: light;
 }
 
 /* 深色令牌。由 index.html 在首屏渲染前设置 data-theme，避免闪烁。 */
 :root[data-theme='dark'] {
-  --paper: #000000;
-  --paper-deep: #1d1d1f;
-  --page-bg: #000000;
-  --tile: #1d1d1f;
+  --paper: #1c1c1e;
+  --paper-deep: #242426;
+  --page-bg: #0e0e10;
+  --tile: #1c1c1e;
   --chip: #2c2c2e;
   --surface: #1d1d1f;
   --ink: #f5f5f7;
   --ink-2: #b4b4b9;
   --ink-3: #98989d;
-  --hairline: #38383a;
+  --hairline: #3a3a3c;
+  --sidebar: rgba(38, 38, 40, 0.86);
   --pen: #2997ff;
   --pen-ink: #6cb8ff;
   --pen-soft: #10263b;
@@ -202,9 +207,37 @@ p {
 
 /* ───────── 应用外壳 ───────── */
 .app {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: 216px minmax(0, 1fr);
+  max-width: 1240px;
+  height: calc(100vh - 64px);
+  margin: 32px auto;
+  background: var(--paper);
+  border-radius: var(--r-float);
+  box-shadow:
+    0 18px 48px rgba(0, 0, 0, 0.14),
+    0 2px 6px rgba(0, 0, 0, 0.08),
+    0 0 0 1px rgba(0, 0, 0, 0.07);
+  overflow: clip;
+}
+
+@media (max-width: 1280px) {
+  .app {
+    margin: 20px 20px 28px;
+    max-width: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .app {
+    display: block;
+    margin: 0;
+    height: auto;
+    min-height: 100vh;
+    border-radius: 0;
+    box-shadow: none;
+    overflow: visible;
+  }
 }
 
 .topbar {
@@ -213,10 +246,10 @@ p {
   z-index: 20;
   display: flex;
   align-items: center;
-  gap: var(--space-6);
-  height: 48px;
+  gap: var(--space-5);
+  height: 52px;
   /* 内容居中在 1024 宽的栏里，与页面主栏对齐；窄屏退回 20px 边距 */
-  padding: 0 max(20px, calc((100% - var(--page)) / 2));
+  padding: 0 var(--space-5);
   background: var(--topbar-veil);
   backdrop-filter: saturate(180%) blur(20px);
   -webkit-backdrop-filter: saturate(180%) blur(20px);
@@ -294,8 +327,8 @@ p {
 }
 
 .main {
-  flex: 1;
   width: 100%;
+  min-height: 100%;
 }
 
 /*
@@ -330,7 +363,7 @@ p {
   width: 100%;
   max-width: var(--page);
   margin: 0 auto;
-  padding: 64px var(--space-5) 96px;
+  padding: 40px var(--space-5) 72px;
 }
 
 /* ───────── 控制台：管理页与营销页分开算字号 ─────────
@@ -358,16 +391,16 @@ p {
 }
 
 /* 列表装进一张白色面板，行与行之间是内缩的发丝线，而不是满幅分割 */
+/* 白窗里不再叠白卡片：列表直接是行 + 发丝线 */
 .console .rows {
-  border-top: 0;
-  background: var(--tile);
-  border-radius: 14px;
-  overflow: hidden;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.04);
+  border-top: 1px solid var(--hairline);
+  background: transparent;
+  border-radius: 0;
+  box-shadow: none;
 }
 
 .console .rows > .row {
-  padding: 16px 18px;
+  padding: 14px 12px;
   border-bottom: 1px solid var(--hairline);
 }
 
@@ -375,11 +408,11 @@ p {
   border-bottom: 0;
 }
 
-/* 控制台里的按钮是矩形的（系统设置里没有药丸按钮），高度也收一档 */
+/* 控制台里的按钮是 6px 圆角的矩形，高度收一档 */
 .console .btn {
-  height: 34px;
-  padding: 0 15px;
-  border-radius: 10px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: var(--r-control);
   font-size: 13px;
 }
 
@@ -408,10 +441,10 @@ p {
 }
 
 .page-title {
-  font-size: clamp(40px, 5vw, 56px);
+  font-size: var(--text-h1);
   font-weight: 600;
-  line-height: 1.05;
-  letter-spacing: -0.025em;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
 }
 
 .page-note {
@@ -759,10 +792,10 @@ p {
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  height: 38px;
-  padding: 0 20px;
+  height: 30px;
+  padding: 0 13px;
   border: 1px solid transparent;
-  border-radius: var(--pill);
+  border-radius: var(--r-control);
   font: inherit;
   font-size: var(--text-sm);
   font-weight: 500;
@@ -825,9 +858,9 @@ p {
 }
 
 .btn-sm {
-  height: 32px;
-  padding: 0 14px;
-  font-size: 13px;
+  height: 26px;
+  padding: 0 10px;
+  font-size: 12px;
 }
 
 /* 苹果式输入框：浅灰底、圆角、聚焦时蓝色描边，不用下划线 */

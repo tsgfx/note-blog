@@ -331,7 +331,7 @@ onMounted(() => {
       <KnowledgeGraph
         :nodes="graphData.nodes"
         :edges="graphData.edges"
-        :height="380"
+        :height="260"
         compact
         label="当前博客文章与标签关系图"
         @activate="onGraphActivate"
@@ -616,8 +616,8 @@ onMounted(() => {
 }
 
 .atlas-section {
-  margin: 32px 0 28px;
-  padding: 24px;
+  margin: 20px 0 20px;
+  padding: 14px;
   border-radius: 24px;
   background: var(--tile);
 }
@@ -804,7 +804,8 @@ onMounted(() => {
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 16px;
+  gap: 0;
+  border-top: 1px solid var(--hairline);
 }
 
 .post {
@@ -983,9 +984,9 @@ onMounted(() => {
 }
 
 .page-title {
-  font-size: clamp(44px, 6vw, 64px);
-  line-height: 1.05;
-  letter-spacing: -0.03em;
+  font-size: var(--text-h1);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
   font-weight: 600;
 }
 
@@ -1010,11 +1011,14 @@ onMounted(() => {
 
 .year-label {
   position: sticky;
-  top: 72px;
+  top: 12px;
   align-self: start;
   margin-bottom: 0;
-  font-size: 32px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink-3);
   text-align: left;
+  font-variant-numeric: tabular-nums;
 }
 
 .year .posts {
@@ -1023,18 +1027,15 @@ onMounted(() => {
 
 .post {
   grid-template-columns: 64px minmax(0, 1fr);
-  padding: 24px 26px;
-  border-radius: 18px;
-  background: var(--tile);
-  box-shadow: var(--lift-1);
-  transition:
-    box-shadow var(--dur-2) var(--ease-soft),
-    transform var(--dur-2) var(--ease-soft);
+  padding: 16px 10px;
+  border-radius: 0;
+  border-bottom: 1px solid var(--hairline);
+  background: transparent;
+  transition: background-color var(--dur-1) var(--ease-soft);
 }
 
 .post:hover {
-  box-shadow: var(--lift-2);
-  transform: translateY(-1px);
+  background: var(--row-hover);
 }
 
 @media (max-width: 640px) {

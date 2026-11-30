@@ -1062,10 +1062,8 @@ onBeforeUnmount(() => {
   gap: 1px;
   max-height: calc(100vh - 120px);
   overflow: auto;
-  padding: 8px;
-  background: var(--tile);
-  border-radius: 14px;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.04);
+  padding: 0 12px 0 0;
+  border-right: 1px solid var(--hairline);
 }
 
 .lib {
@@ -1073,9 +1071,9 @@ onBeforeUnmount(() => {
   display: flex;
   justify-content: space-between;
   gap: var(--space-3);
-  padding: 7px 10px;
+  padding: 6px 8px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--r-control);
   background: none;
   color: var(--ink-2);
   font: inherit;

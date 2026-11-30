@@ -138,10 +138,7 @@ onMounted(() => load(0))
   list-style: none;
   margin: 0;
   padding: 0;
-  background: var(--tile);
-  border-radius: 14px;
-  overflow: hidden;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.04);
+  border-top: 1px solid var(--hairline);
 }
 
 .log-group + .log-group {

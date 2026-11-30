@@ -606,16 +606,15 @@ async function submit() {
 
 <style scoped>
 .settings {
-  max-width: 720px;
+  max-width: 640px;
+  margin-left: 0;
 }
 
 /* 表单是一张白面板：字段行 = 左标签 + 右输入框，行间内缩发丝线，
    像系统设置里的分组，而不是一列悬空的输入框。 */
 .settings-form {
-  padding: 6px 18px 18px;
-  background: var(--tile);
-  border-radius: 14px;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.04);
+  padding: 0;
+  border-top: 1px solid var(--hairline);
 }
 
 .field-block {
@@ -695,11 +694,9 @@ async function submit() {
 
 /* ───────── 备份状态 ───────── */
 .backup {
-  margin-top: 24px;
-  padding: 18px;
-  background: var(--tile);
-  border-radius: 14px;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.04);
+  margin-top: 32px;
+  padding: 16px 0 0;
+  border-top: 1px solid var(--hairline);
 }
 
 .backup-head {

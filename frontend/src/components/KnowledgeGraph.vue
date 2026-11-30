@@ -56,6 +56,8 @@ let resizeObserver: ResizeObserver | null = null
 let raf = 0
 let alpha = 0
 let edgeIndexes: Array<[number, number, number]> = []
+/** 窄屏只标度数最高的几个标签，避免 8 个中文标签在 350px 里互相压字 */
+let labeledTagIds = new Set<string>()
 let draggingNode: SimNode | null = null
 let dragPointerId = -1
 let dragMoved = false
@@ -110,7 +112,11 @@ function labelAnchor(node: SimNode) {
 
 function shouldLabel(node: SimNode) {
   if (node.type === 'current' || node.type === 'related' || node.type === 'backlink') return true
-  if (node.type === 'tag') return zoom.value > 0.72 || node.id === activeId.value
+  if (node.type === 'tag') {
+    if (node.id === activeId.value) return true
+    // 放大到 1.35 倍说明读者在主动细看，这时再放出全部标签
+    return dense.value ? labeledTagIds.has(node.id) || zoom.value > 1.35 : zoom.value > 0.72
+  }
   return dense.value ? node.id === activeId.value : zoom.value > 0.86 || node.id === activeId.value
 }
 
@@ -131,6 +137,14 @@ function rebuild() {
   const cy = props.height / 2
   const posts = props.nodes.filter((node) => node.type !== 'tag')
   const tags = props.nodes.filter((node) => node.type === 'tag')
+  labeledTagIds = dense.value
+    ? new Set(
+        [...tags]
+          .sort((a, b) => (b.degree ?? 0) - (a.degree ?? 0))
+          .slice(0, 4)
+          .map((node) => node.id),
+      )
+    : new Set(tags.map((node) => node.id))
   simNodes.value = props.nodes.map((node) => {
     const isTag = node.type === 'tag'
     const order = isTag ? tags.indexOf(node) : posts.indexOf(node)

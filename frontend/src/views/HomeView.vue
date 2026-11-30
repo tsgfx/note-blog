@@ -308,23 +308,22 @@ function scrollToTop() {
 <style scoped>
 .home {
   width: 100%;
-  max-width: 980px;
+  max-width: 1040px;
   margin: 0 auto;
-  padding: 0 24px 80px;
+  padding: 0 32px 72px;
 }
 
 /* ───────── 首屏 ─────────
-   苹果的产品页不讲左右分栏：一句身份、一行主张、两颗药丸按钮，
-   然后把真正的东西（图谱）放大放在下面。 */
+   应用窗口里左对齐：一句身份、一行主张、几颗按钮，往下才是内容。 */
 .hero {
-  padding: 96px 0 64px;
-  text-align: center;
+  padding: 44px 0 28px;
+  text-align: left;
 }
 
 .eyebrow {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 8px;
   color: var(--ink-2);
   font-size: 14px;
@@ -344,11 +343,11 @@ function scrollToTop() {
 }
 
 .site-title {
-  margin-top: 18px;
-  font-size: clamp(48px, 6vw, 64px);
+  margin-top: 14px;
+  font-size: clamp(32px, 3.6vw, 42px);
   font-weight: 600;
-  line-height: 1.05;
-  letter-spacing: -0.02em;
+  line-height: 1.1;
+  letter-spacing: -0.022em;
 }
 
 .latin {
@@ -377,8 +376,8 @@ function scrollToTop() {
 }
 
 .intro {
-  max-width: 34rem;
-  margin: 14px auto 0;
+  max-width: 54ch;
+  margin: 14px 0 0;
   color: var(--ink-2);
   font-size: 17px;
   line-height: 1.6;
@@ -387,7 +386,7 @@ function scrollToTop() {
 .actions {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 16px;
   margin-top: 32px;
 }
@@ -401,7 +400,7 @@ function scrollToTop() {
 .links {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 22px;
   margin: 22px 0 0;
   padding: 0;
@@ -424,10 +423,11 @@ function scrollToTop() {
   margin-top: 8px;
 }
 
+/* 图谱放在一块浅灰的「内容井」里，像应用里的可滚动视图 */
 .showcase-inner {
-  padding: clamp(20px, 3vw, 36px);
-  border-radius: 28px;
-  background: var(--tile);
+  padding: 16px;
+  border-radius: var(--r-float);
+  background: var(--paper-deep);
 }
 
 .showcase :deep(.knowledge-graph) {
@@ -568,14 +568,15 @@ function scrollToTop() {
   gap: 20px;
 }
 
+/* 三栏并排，靠发丝线分栏；白窗里不再套白卡片 */
 .card {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 28px;
-  border-radius: 18px;
-  background: var(--tile);
-  box-shadow: var(--lift-1);
+  gap: 10px;
+  padding: 20px 0 0;
+  border-top: 1px solid var(--hairline);
+  border-radius: 0;
+  background: transparent;
 }
 
 .card-index {
@@ -790,9 +791,9 @@ function scrollToTop() {
 }
 
 .lib-empty {
-  padding: 28px;
-  border-radius: 20px;
-  background: var(--tile);
+  padding: 20px;
+  border-radius: var(--r-float);
+  background: var(--paper-deep);
 }
 
 .lib-empty-title {

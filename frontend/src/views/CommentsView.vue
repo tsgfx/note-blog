@@ -238,10 +238,7 @@ onMounted(() => load(0))
   display: flex;
   flex-direction: column;
   list-style: none;
-  background: var(--tile);
-  border-radius: var(--radius-2);
-  overflow: hidden;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.04);
+  border-top: 1px solid var(--hairline);
 }
 
 .comment-row {

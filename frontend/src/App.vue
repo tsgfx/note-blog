@@ -11,6 +11,7 @@ const AskDrawer = defineAsyncComponent(() => import('./components/AskDrawer.vue'
 import QuickCaptureModal from './components/QuickCaptureModal.vue'
 import { isOpen, toggleDrawer } from './lib/askState'
 import { openQuickCapture } from './lib/quickCaptureState'
+import { profile } from './lib/profile'
 import { theme, toggleTheme } from './lib/theme'
 
 const route = useRoute()
@@ -28,30 +29,21 @@ const signedIn = computed(() => {
   return isLoggedIn()
 })
 
-/** 顶栏在滚动后才出现分隔线与投影，静止时保持无边界，阅读页更安静 */
-const scrolled = ref(false)
-
-/** 手机端「更多入口」下拉：点完一项要收起，不然会一直挡着页面 */
+/** 手机端把次要入口收进这一颗按钮 */
 const menuEl = ref<HTMLDetailsElement>()
 
 function closeMenu() {
   if (menuEl.value) menuEl.value.open = false
 }
 
-/** 菜单里的「退出」：先收起下拉，再走退出流程 */
 function signOutFromMenu() {
   closeMenu()
   signOut()
 }
 
-/** 菜单里的「切换主题」：手机上顶栏装不下这颗图标，收进下拉 */
 function toggleThemeFromMenu() {
   closeMenu()
   toggleTheme()
-}
-
-function onScroll() {
-  scrolled.value = window.scrollY > 6
 }
 
 function onGlobalKeydown(event: KeyboardEvent) {
@@ -72,16 +64,8 @@ function onGlobalKeydown(event: KeyboardEvent) {
   }
 }
 
-onMounted(() => {
-  onScroll()
-  window.addEventListener('scroll', onScroll, { passive: true })
-  window.addEventListener('keydown', onGlobalKeydown)
-})
-
-onBeforeUnmount(() => {
-  window.removeEventListener('scroll', onScroll)
-  window.removeEventListener('keydown', onGlobalKeydown)
-})
+onMounted(() => window.addEventListener('keydown', onGlobalKeydown))
+onBeforeUnmount(() => window.removeEventListener('keydown', onGlobalKeydown))
 
 function signOut() {
   logout()
@@ -92,7 +76,7 @@ function signOut() {
 
 <template>
   <div class="app" :class="{ 'ask-open': isOpen }">
-    <header class="topbar" :data-scrolled="scrolled">
+    <aside class="side">
       <RouterLink class="mark" to="/">
         <svg class="mark-glyph" viewBox="0 0 32 32" aria-hidden="true">
           <g fill="none" stroke="currentColor" stroke-width="2.8" stroke-linejoin="miter">
@@ -105,174 +89,230 @@ function signOut() {
         <span>一隅</span>
       </RouterLink>
 
-      <nav v-if="signedIn" class="nav" aria-label="主导航">
-        <RouterLink to="/notes">笔记</RouterLink>
-        <RouterLink to="/blog">博客</RouterLink>
-      </nav>
-      <nav v-else class="nav" aria-label="主导航">
-        <RouterLink to="/blog">博客</RouterLink>
+      <nav class="side-nav" aria-label="主导航">
+        <RouterLink to="/" exact-active-class="is-active">首页</RouterLink>
+        <RouterLink to="/blog" active-class="is-active">博客</RouterLink>
+        <RouterLink v-if="signedIn" to="/notes" active-class="is-active">笔记</RouterLink>
+        <button type="button" :class="{ 'is-active': isOpen }" @click="toggleDrawer">
+          <span class="sparkle" aria-hidden="true">✦</span> 问答
+        </button>
       </nav>
 
-      <div class="topbar-actions">
-        <template v-if="signedIn">
-          <button
-            class="btn btn-ghost btn-sm btn-ask-trigger"
-            type="button"
-            :class="{ 'btn-ask-active': isOpen }"
-            title="问你的笔记 (Cmd+J / Ctrl+J)"
-            @click="toggleDrawer"
-          >
-            <span class="sparkle" aria-hidden="true">✦</span> 问答
-          </button>
-          <button
-            class="btn btn-ghost btn-sm btn-quick-capture"
-            type="button"
-            title="记闪念 / 快捷收集 (Cmd+Shift+K)"
-            @click="openQuickCapture()"
-          >
+      <template v-if="signedIn">
+        <p class="side-label">写作</p>
+        <nav class="side-nav side-group" aria-label="写作">
+          <RouterLink to="/editor/new" active-class="is-active">写笔记</RouterLink>
+          <button type="button" @click="openQuickCapture()">
             <span class="lightning-icon" aria-hidden="true">⚡</span> 闪念
           </button>
-          <RouterLink class="btn btn-ghost btn-sm topbar-write" to="/editor/new">写笔记</RouterLink>
-          <RouterLink class="btn-text-link nav-secondary" to="/admin/comments">评论</RouterLink>
-          <RouterLink class="btn-text-link nav-secondary" to="/admin/audit">操作日志</RouterLink>
-          <!-- 桌面顶栏给管理工具留一个入口：只在 ☰ 里放的话，桌面根本看不到那颗按钮 -->
-          <RouterLink class="btn-text-link nav-secondary" to="/admin/tools/accounts" title="账号整理">
-            工具
-          </RouterLink>
-          <RouterLink class="btn-text-link nav-secondary" to="/settings">设置</RouterLink>
-          <button
-            class="btn-text-link icon-link theme-toggle mobile-keep"
-            type="button"
-            :aria-label="theme === 'dark' ? '切换到浅色模式' : '切换到深色模式'"
-            :title="theme === 'dark' ? '切换到浅色模式' : '切换到深色模式'"
-            @click="toggleTheme"
-          >
-            <svg v-if="theme === 'dark'" viewBox="0 0 24 24" aria-hidden="true" class="glyph">
-              <circle cx="12" cy="12" r="4.2" />
-              <path
-                d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4l1.6 1.6M17 17l1.6 1.6M18.6 5.4L17 7M7 17l-1.6 1.6"
-              />
-            </svg>
-            <svg v-else viewBox="0 0 24 24" aria-hidden="true" class="glyph">
-              <path d="M20.5 14.2A8.6 8.6 0 0 1 9.8 3.5a8.6 8.6 0 1 0 10.7 10.7Z" />
-            </svg>
-          </button>
-          <button class="btn-text-link nav-secondary" type="button" @click="signOut">退出</button>
-          <!-- 手机上顶栏装不下 7 个入口，会把「评论/日志/设置」挤出屏幕；收进这一颗 -->
-          <details ref="menuEl" class="topbar-menu">
-            <summary aria-label="更多入口" title="更多入口">☰</summary>
-            <div class="topbar-menu-panel">
-              <RouterLink to="/editor/new" @click="closeMenu">写笔记</RouterLink>
-              <button type="button" @click="toggleThemeFromMenu">切换主题</button>
-              <RouterLink to="/admin/comments" @click="closeMenu">评论</RouterLink>
-              <RouterLink to="/admin/tools/accounts" @click="closeMenu">账号整理</RouterLink>
-              <RouterLink to="/admin/audit" @click="closeMenu">操作日志</RouterLink>
-              <RouterLink to="/settings" @click="closeMenu">设置</RouterLink>
-              <button type="button" @click="signOutFromMenu">退出</button>
-            </div>
-          </details>
-        </template>
-        <template v-else>
-          <!-- 游客也能问答（每日有限次）。放在这里而不是只在登录后显示，
-               是因为「允许游客进行问答」就是这次要的功能 -->
-          <button
-            class="btn btn-ghost btn-sm btn-ask-trigger"
-            type="button"
-            :class="{ 'btn-ask-active': isOpen }"
-            title="问这座博客里的文章"
-            @click="toggleDrawer"
-          >
-            <span class="sparkle" aria-hidden="true">✦</span> 问答
-          </button>
-          <button
-            class="btn-text-link icon-link theme-toggle mobile-keep"
-            type="button"
-            :aria-label="theme === 'dark' ? '切换到浅色模式' : '切换到深色模式'"
-            :title="theme === 'dark' ? '切换到浅色模式' : '切换到深色模式'"
-            @click="toggleTheme"
-          >
-            <svg v-if="theme === 'dark'" viewBox="0 0 24 24" aria-hidden="true" class="glyph">
-              <circle cx="12" cy="12" r="4.2" />
-              <path
-                d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4l1.6 1.6M17 17l1.6 1.6M18.6 5.4L17 7M7 17l-1.6 1.6"
-              />
-            </svg>
-            <svg v-else viewBox="0 0 24 24" aria-hidden="true" class="glyph">
-              <path d="M20.5 14.2A8.6 8.6 0 0 1 9.8 3.5a8.6 8.6 0 1 0 10.7 10.7Z" />
-            </svg>
-          </button>
-          <RouterLink class="btn-text-link" to="/login">管理员登录</RouterLink>
-        </template>
-      </div>
-    </header>
+        </nav>
 
-    <main class="main">
-      <RouterView v-slot="{ Component, route: current }">
-        <Transition name="page" mode="out-in">
-          <component :is="Component" :key="current.path" />
-        </Transition>
-      </RouterView>
-    </main>
+        <p class="side-label">管理</p>
+        <nav class="side-nav side-group" aria-label="管理">
+          <RouterLink to="/admin/comments" active-class="is-active">评论</RouterLink>
+          <RouterLink to="/admin/tools/accounts" active-class="is-active">账号整理</RouterLink>
+          <RouterLink to="/admin/audit" active-class="is-active">操作日志</RouterLink>
+          <RouterLink to="/settings" active-class="is-active">设置</RouterLink>
+        </nav>
+      </template>
+
+      <div class="side-foot">
+        <div class="side-id">
+          <span class="side-name">{{ profile.name }}</span>
+          <span class="side-status"><i aria-hidden="true" />{{ profile.status }}</span>
+        </div>
+        <div class="side-actions">
+          <button
+            class="icon-link"
+            type="button"
+            :aria-label="theme === 'dark' ? '切换到浅色模式' : '切换到深色模式'"
+            :title="theme === 'dark' ? '切换到浅色模式' : '切换到深色模式'"
+            @click="toggleTheme"
+          >
+            <svg v-if="theme === 'dark'" viewBox="0 0 24 24" aria-hidden="true" class="glyph">
+              <circle cx="12" cy="12" r="4.2" />
+              <path
+                d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4l1.6 1.6M17 17l1.6 1.6M18.6 5.4L17 7M7 17l-1.6 1.6"
+              />
+            </svg>
+            <svg v-else viewBox="0 0 24 24" aria-hidden="true" class="glyph">
+              <path d="M20.5 14.2A8.6 8.6 0 0 1 9.8 3.5a8.6 8.6 0 1 0 10.7 10.7Z" />
+            </svg>
+          </button>
+          <button v-if="signedIn" class="side-link" type="button" @click="signOut">退出</button>
+          <RouterLink v-else class="side-link" to="/login">管理员登录</RouterLink>
+        </div>
+      </div>
+
+      <!-- 手机上侧栏变顶栏，次要入口收进这一个 ☰ -->
+      <details ref="menuEl" class="side-menu">
+        <summary aria-label="更多入口" title="更多入口">☰</summary>
+        <div class="side-menu-panel">
+          <template v-if="signedIn">
+            <RouterLink to="/editor/new" @click="closeMenu">写笔记</RouterLink>
+            <RouterLink to="/admin/comments" @click="closeMenu">评论</RouterLink>
+            <RouterLink to="/admin/tools/accounts" @click="closeMenu">账号整理</RouterLink>
+            <RouterLink to="/admin/audit" @click="closeMenu">操作日志</RouterLink>
+            <RouterLink to="/settings" @click="closeMenu">设置</RouterLink>
+            <button type="button" @click="toggleThemeFromMenu">切换主题</button>
+            <button type="button" @click="signOutFromMenu">退出</button>
+          </template>
+          <template v-else>
+            <RouterLink to="/login" @click="closeMenu">管理员登录</RouterLink>
+            <button type="button" @click="toggleThemeFromMenu">切换主题</button>
+          </template>
+        </div>
+      </details>
+    </aside>
+
+    <div class="pane">
+      <main class="main">
+        <RouterView v-slot="{ Component, route: current }">
+          <Transition name="page" mode="out-in">
+            <component :is="Component" :key="current.path" />
+          </Transition>
+        </RouterView>
+      </main>
+    </div>
 
     <Toaster />
     <ConfirmHost />
     <AskDrawer v-if="drawerEverOpened" />
     <QuickCaptureModal />
-
-    <!-- 移动端轻量悬浮快速记闪念按钮（只在登录态显示） -->
-    <button
-      v-if="signedIn"
-      class="mobile-capture-fab"
-      type="button"
-      aria-label="快速记录闪念"
-      title="记闪念 (随时收集灵感)"
-      @click="openQuickCapture()"
-    >
-      <span class="fab-lightning" aria-hidden="true">⚡</span>
-      <span class="fab-text">闪念</span>
-    </button>
   </div>
 </template>
 
 <style scoped>
-.btn-ask-trigger {
+/* ───────── 侧栏 ───────── */
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 10px 12px;
+  background: var(--sidebar);
+  backdrop-filter: saturate(180%) blur(24px);
+  -webkit-backdrop-filter: saturate(180%) blur(24px);
+  border-right: 1px solid var(--hairline);
+  overflow-y: auto;
+}
+
+.mark {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: 8px;
+  padding: 4px 8px 14px;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   color: var(--ink);
-  border-color: transparent;
-  background: var(--paper-deep);
-  font-weight: 400;
-  transition: all var(--dur-1) var(--ease-soft);
 }
 
-.btn-ask-trigger:hover,
-.btn-ask-trigger.btn-ask-active {
-  background: var(--pen-soft);
-  color: var(--pen);
-  border-color: transparent;
+.mark:hover {
+  text-decoration: none;
+  opacity: 0.7;
 }
 
-.sparkle {
-  font-size: 13px;
-  color: var(--pen);
+.mark-glyph {
+  width: 16px;
+  height: 16px;
+  flex: none;
 }
 
-.btn-text-link {
-  padding: 0;
+.side-label {
+  margin: 14px 0 2px;
+  padding: 0 8px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ink-3);
+}
+
+.side-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.side-nav a,
+.side-nav button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 8px;
   border: 0;
+  border-radius: var(--r-control);
   background: none;
   font: inherit;
   font-size: 13px;
-  color: var(--ink-3);
+  color: var(--ink-2);
+  text-align: left;
+  text-decoration: none;
   cursor: pointer;
-  white-space: nowrap;
-  transition: color var(--dur-1) var(--ease-soft);
 }
 
-.btn-text-link:hover {
-  color: var(--pen);
+.side-nav a:hover,
+.side-nav button:hover {
+  background: var(--row-hover);
+  color: var(--ink);
   text-decoration: none;
+}
+
+.side-nav a.is-active,
+.side-nav button.is-active {
+  background: var(--row-active);
+  color: var(--pen-ink);
+  font-weight: 500;
+}
+
+.sparkle,
+.lightning-icon {
+  font-size: 12px;
+  color: var(--pen);
+}
+
+.lightning-icon {
+  color: #d9a300;
+}
+
+.side-foot {
+  margin-top: auto;
+  padding: 12px 8px 4px;
+  border-top: 1px solid var(--hairline);
+}
+
+.side-id {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.side-name {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.side-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--ink-3);
+}
+
+.side-status i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ok);
+}
+
+.side-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
 }
 
 .icon-link {
@@ -281,11 +321,21 @@ function signOut() {
   justify-content: center;
   width: 24px;
   height: 24px;
+  border: 0;
+  border-radius: var(--r-control);
+  background: none;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.icon-link:hover {
+  background: var(--row-hover);
+  color: var(--ink);
 }
 
 .glyph {
-  width: 17px;
-  height: 17px;
+  width: 15px;
+  height: 15px;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.6;
@@ -293,39 +343,45 @@ function signOut() {
   stroke-linejoin: round;
 }
 
-.topbar-actions {
-  gap: var(--space-4);
+.side-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 11px;
+  color: var(--ink-3);
+  cursor: pointer;
 }
 
-/* 手机端「更多入口」：评论/操作日志/设置/退出收进这一颗，顶栏不再横向滚动 */
-.topbar-menu {
+.side-link:hover {
+  color: var(--pen);
+  text-decoration: none;
+}
+
+.side-menu {
   display: none;
-  position: relative;
+  position: absolute;
+  top: 10px;
+  right: 10px;
 }
 
-.topbar-menu summary {
+.side-menu summary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--r-control);
   color: var(--ink-2);
   cursor: pointer;
   list-style: none;
 }
 
-.topbar-menu summary::-webkit-details-marker {
+.side-menu summary::-webkit-details-marker {
   display: none;
 }
 
-.topbar-menu[open] summary,
-.topbar-menu summary:hover {
-  background: var(--pen-soft);
-  color: var(--pen);
-}
-
-.topbar-menu-panel {
+.side-menu-panel {
   position: absolute;
   top: calc(100% + 6px);
   right: 0;
@@ -333,136 +389,90 @@ function signOut() {
   display: flex;
   flex-direction: column;
   min-width: 148px;
-  padding: var(--space-2);
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--surface) 92%, transparent);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  box-shadow: var(--lift-2);
+  padding: 6px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-float);
+  background: var(--tile);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16);
 }
 
-.topbar-menu-panel a,
-.topbar-menu-panel button {
-  display: block;
-  padding: var(--space-2) var(--space-3);
-  border: none;
-  border-radius: var(--radius);
+.side-menu-panel a,
+.side-menu-panel button {
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--r-control);
   background: none;
-  color: var(--ink-2);
   font: inherit;
-  font-size: var(--text-sm);
+  font-size: 13px;
+  color: var(--ink-2);
   text-align: left;
   text-decoration: none;
   cursor: pointer;
 }
 
-.topbar-menu-panel a:hover,
-.topbar-menu-panel button:hover {
-  background: var(--pen-soft);
-  color: var(--pen);
-}
-
-/* 平板宽度（768–900）八个入口会顶出横向滚动条，先收紧间距；再窄就交给 ☰ */
-@media (min-width: 761px) and (max-width: 900px) {
-  .topbar-actions {
-    gap: var(--space-3);
-  }
-}
-
-@media (max-width: 760px) {
-  /* 七个入口塞不进 390px：次要点收进 ☰，顶栏不再横向滚动 */
-  .nav-secondary {
-    display: none;
-  }
-
-  .topbar-menu {
-    display: block;
-  }
-
-  .topbar-actions {
-    gap: var(--space-3);
-  }
-}
-
-.btn-quick-capture {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
+.side-menu-panel a:hover,
+.side-menu-panel button:hover {
+  background: var(--row-hover);
   color: var(--ink);
-  font-weight: 500;
-  transition: all var(--dur-1) var(--ease-soft);
 }
 
-.lightning-icon {
-  font-size: 13px;
-  color: #eab308;
-}
-
-/* ───────── 移动端轻量悬浮快速记闪念按钮 ───────── */
-.mobile-capture-fab {
-  display: none;
-}
-
-/* 360px 这类更窄的屏，站名 + 导航 + 问答 + 写笔记 仍然差 30px 左右；
-   写笔记在 ☰ 面板里也有入口，所以窄屏只在顶栏省掉它 */
-@media (max-width: 420px) {
-  .topbar-write {
-    display: none;
-  }
+/* ───────── 内容区 ───────── */
+.pane {
+  min-width: 0;
+  overflow-y: auto;
+  background: var(--paper);
 }
 
 @media (max-width: 760px) {
-  /* 闪念在手机上有右下角的悬浮按钮，顶栏这一颗是重复的；放在这里是因为
-     .btn-quick-capture 的基础规则在本文件更靠后，靠前写会被它压过 */
-  .btn-quick-capture {
-    display: none;
-  }
-
-  /* 主题切换在手机上进 ☰ 面板：390px 的顶栏要同时放下站名、导航、问答、写笔记 */
-  .theme-toggle:not(.mobile-keep) {
-    display: none;
-  }
-
-  /* 窄屏里 flex 会把站名与导航压到比文字还窄，两个汉字的标签就竖排了 */
-  .topbar {
-    gap: var(--space-4);
-  }
-
-  .mark,
-  .nav a {
-    white-space: nowrap;
-    flex-shrink: 0;
-  }
-
-  .mobile-capture-fab {
-    position: fixed;
-    right: 18px;
-    bottom: calc(18px + env(safe-area-inset-bottom, 0px));
-    z-index: 60;
-    display: inline-flex;
+  .side {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    flex-direction: row;
     align-items: center;
-    gap: 6px;
-    padding: 10px 16px;
-    border: 1px solid var(--pen);
-    border-radius: 24px;
-    background: var(--pen);
-    color: var(--paper);
-    font-size: var(--text-sm);
-    font-weight: 500;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.16);
-    cursor: pointer;
-    transition:
-      transform var(--dur-1) var(--ease-out),
-      box-shadow var(--dur-1) var(--ease-out);
+    gap: 8px;
+    padding: 6px 12px;
+    border-right: 0;
+    border-bottom: 1px solid var(--hairline);
+    overflow-x: auto;
+    overflow-y: visible;
   }
 
-  .mobile-capture-fab:active {
-    transform: scale(0.96);
+  .mark {
+    padding: 0;
   }
 
-  .fab-lightning {
-    font-size: 15px;
-    color: #fef08a;
+  .side-label,
+  .side-foot {
+    display: none;
+  }
+
+  .side-nav {
+    flex-direction: row;
+    gap: 2px;
+  }
+
+  .side-nav a,
+  .side-nav button {
+    height: 28px;
+    padding: 0 7px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  /* 手机上只留主导航，写作/管理入口都在 ☰ 里 */
+  .side-group {
+    display: none;
+  }
+
+  .side-menu {
+    display: block;
+    position: static;
+    margin-left: auto;
+  }
+
+  .pane {
+    overflow: visible;
   }
 }
 </style>

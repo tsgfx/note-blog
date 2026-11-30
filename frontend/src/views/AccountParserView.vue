@@ -306,10 +306,9 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: 10px;
   margin-bottom: var(--space-6);
-  padding: 16px 18px;
-  background: var(--tile);
-  border-radius: 14px;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.04);
+  padding: 14px;
+  background: var(--paper-deep);
+  border-radius: var(--r-float);
 }
 
 .acc-label {
@@ -363,10 +362,9 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: var(--space-3);
   padding: var(--space-4);
-  border: 0;
-  border-radius: 14px;
-  background: var(--tile);
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.04);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-float);
+  background: var(--paper);
   overflow-wrap: anywhere;
 }
 
