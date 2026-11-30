@@ -195,29 +195,17 @@ p {
   align-items: center;
   gap: var(--space-6);
   height: 56px;
-  padding: 0 var(--space-5);
-  background: var(--topbar-veil);
-  backdrop-filter: saturate(1.6) blur(12px);
-  -webkit-backdrop-filter: saturate(1.6) blur(12px);
-  border-bottom: 1px solid transparent;
-  box-shadow: 0 0 0 0 transparent;
-  transition:
-    border-color var(--dur-2) var(--ease-soft),
-    box-shadow var(--dur-2) var(--ease-soft);
-}
-
-/* 页面滚动后才出现分隔与投影：静止时顶栏无边界，滚动时才有"悬浮层"感 */
-.topbar[data-scrolled='true'] {
-  border-bottom-color: var(--hairline);
-  box-shadow: var(--lift-1);
+  padding: 0 24px;
+  /* 不透明底：滚动时内容不会从导航下面透出来 */
+  background: var(--paper);
+  border-bottom: 1px solid var(--hairline);
 }
 
 .mark {
   font-family: var(--font-serif);
-  font-size: 18px;
+  font-size: 17px;
   color: var(--ink);
   letter-spacing: 0.02em;
-  transition: color var(--dur-1) var(--ease-soft);
   /* 图标 + 站名：等宽对齐，悬停时一起变色（svg 用 currentColor） */
   display: inline-flex;
   align-items: center;
@@ -238,32 +226,17 @@ p {
 
 .nav {
   display: flex;
-  gap: var(--space-5);
+  gap: 28px;
   height: 100%;
 }
 
 .nav a {
-  position: relative;
   display: flex;
   align-items: center;
   height: 100%;
-  color: var(--ink-2);
-  font-size: var(--text-sm);
+  color: var(--ink-3);
+  font-size: 14px;
   transition: color var(--dur-1) var(--ease-soft);
-}
-
-/* 下划线用伪元素做，才能有从中间展开的过程，而不是硬切 */
-.nav a::after {
-  content: '';
-  position: absolute;
-  right: 0;
-  bottom: -1px;
-  left: 0;
-  height: 2px;
-  background: var(--pen);
-  transform: scaleX(0);
-  transform-origin: center;
-  transition: transform var(--dur-2) var(--ease-out);
 }
 
 .nav a:hover {
@@ -271,18 +244,9 @@ p {
   text-decoration: none;
 }
 
-.nav a:hover::after {
-  transform: scaleX(0.5);
-  opacity: 0.45;
-}
-
-.nav a.router-link-active {
+.nav a.router-link-active,
+.nav a.is-active {
   color: var(--ink);
-}
-
-.nav a.router-link-active::after {
-  transform: scaleX(1);
-  opacity: 1;
 }
 
 .topbar-actions {
@@ -919,9 +883,9 @@ kbd {
 }
 
 /* 列表逐行入场。延迟由内联 --i 控制，最多累积 12 行，再多就同时出现 */
+/* 区块入场动画已删除：内容直接以最终状态出现 */
 .rise {
-  animation: rise var(--dur-3) var(--ease-out) backwards;
-  animation-delay: calc(var(--i, 0) * 22ms);
+  animation: none;
 }
 
 @keyframes rise {

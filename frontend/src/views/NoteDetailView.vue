@@ -25,7 +25,7 @@ import ShareQuoteModal from '../components/ShareQuoteModal.vue'
 import { buildOutline, renderMarkdown, type OutlineItem } from '../lib/markdown'
 import { notify } from '../lib/feedback'
 import { openDrawer } from '../lib/askState'
-import { applyArticleSeo, plainText } from '../lib/seo'
+import { applyArticleSeo, plainExcerpt, plainText } from '../lib/seo'
 
 const route = useRoute()
 const note = ref<NoteDetail | null>(null)
@@ -234,8 +234,24 @@ function locateFromQuery() {
 }
 
 function jump(item: OutlineItem) {
-  document.getElementById(item.id)?.scrollIntoView({ block: 'start' })
   activeId.value = item.id
+  // 平滑滚动途中每一帧都会重算「当前章节」，高亮会先跳到上一节再回来。
+  // 用 scrollend 判断滚动真正停下，再交给滚动监听接管；1200ms 兜底，
+  // 防止 Safari 等还不支持 scrollend 的浏览器把高亮一直锁死。
+  jumping = true
+  window.clearTimeout(jumpFallback)
+  jumpFallback = window.setTimeout(() => {
+    jumping = false
+    syncActive()
+  }, 1200)
+  document.getElementById(item.id)?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+  window.addEventListener('scrollend', onJumpSettled, { once: true })
+}
+
+function onJumpSettled() {
+  jumping = false
+  window.clearTimeout(jumpFallback)
+  syncActive()
 }
 
 /**
@@ -243,6 +259,9 @@ function jump(item: OutlineItem) {
  * 用 rAF 合并，避免每帧多次布局查询。
  */
 let ticking = false
+/** 程序化跳转进行中：滚动监听暂不改写高亮 */
+let jumping = false
+let jumpFallback = 0
 
 function onScroll() {
   if (ticking) return
@@ -259,12 +278,19 @@ function onScroll() {
 
 /** 最后一个顶端越过顶栏的标题就是"当前章节" */
 function syncActive() {
+  if (jumping) return
   const heads = article.value?.querySelectorAll<HTMLElement>('h1, h2, h3, h4')
   if (!heads?.length) return
   let current = ''
   heads.forEach((el) => {
-    if (el.getBoundingClientRect().top <= 96) current = el.id
+    // 88 = 顶栏 56 + 余量；正文标题的 scroll-margin-top 是 80，必须比它大一点
+    if (el.getBoundingClientRect().top <= 88) current = el.id
   })
+  // 滚到底部时最后一节可能永远到不了 88，直接点亮它
+  const doc = document.documentElement
+  if (window.innerHeight + window.scrollY >= doc.scrollHeight - 4) {
+    current = heads[heads.length - 1].id
+  }
   activeId.value = current || (heads[0]?.id ?? '')
 }
 
@@ -553,7 +579,7 @@ onBeforeUnmount(() => {
                 <span class="related-name">{{ item.title }}</span>
                 <span v-if="item.reason" class="related-badge">{{ item.reason }}</span>
               </div>
-              <span v-if="item.summary" class="related-summary">{{ item.summary }}</span>
+              <span v-if="item.summary" class="related-summary">{{ plainExcerpt(item.summary, 64) }}</span>
             </RouterLink>
           </div>
         </section>
@@ -578,7 +604,7 @@ onBeforeUnmount(() => {
                 <span class="backlink-name">{{ b.title }}</span>
                 <span v-if="b.series" class="backlink-badge">{{ b.series }}</span>
               </div>
-              <p class="backlink-snippet">{{ b.snippet }}</p>
+              <p class="backlink-snippet">{{ plainExcerpt(b.snippet, 80) }}</p>
             </RouterLink>
           </div>
         </section>

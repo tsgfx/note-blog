@@ -163,7 +163,8 @@ export const profile: Profile = {
       period: '2025.05 — 2025.08',
       role: 'NLP 算法实习生',
       org: '北京牛客科技',
-      place: '上海',
+      // 公司名里已经有「北京」，再挂一个城市会把两个地名并排显示
+      place: '',
       points: [
         'ASR 智能纠错：设计结构化 Prompt 与量化评估体系，DeepSeek-V3 准确率 97.7%，时延 −42%，成本降至 1/15',
         'AI 面试平台与 UltraFlow 重构：Jinja2 优化模板，多线程 FlowProcessor 让批测效率提升 10 倍',
