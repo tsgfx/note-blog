@@ -76,7 +76,7 @@ onMounted(() => load(0))
 </script>
 
 <template>
-  <section class="page console audit">
+  <section class="page audit">
     <header class="page-head">
       <div>
         <h1 class="page-title">操作日志</h1>
@@ -138,7 +138,6 @@ onMounted(() => load(0))
   list-style: none;
   margin: 0;
   padding: 0;
-  border-top: 1px solid var(--hairline);
 }
 
 .log-group + .log-group {
@@ -147,14 +146,16 @@ onMounted(() => load(0))
 
 .log-day {
   position: sticky;
-  top: 48px;
+  top: 56px;
   z-index: 5;
-  margin: 0 0 8px;
-  padding: 6px 0;
-  background: var(--page-bg);
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--ink-3);
+  margin-bottom: var(--space-1);
+  padding: var(--space-2) 0;
+  background: var(--paper);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-weight: 400;
+  color: var(--ink-2);
+  letter-spacing: 0.04em;
   font-variant-numeric: tabular-nums;
 }
 
@@ -163,8 +164,8 @@ onMounted(() => load(0))
   grid-template-columns: 84px 110px minmax(0, 1fr);
   gap: var(--space-4);
   align-items: baseline;
-  padding: 10px 16px;
-  margin: 0;
+  padding: var(--space-3) var(--space-3);
+  margin: 0 calc(var(--space-3) * -1);
   border-bottom: 1px solid var(--hairline);
   font-size: var(--text-sm);
   transition: background-color var(--dur-1) var(--ease-soft);
@@ -172,10 +173,6 @@ onMounted(() => load(0))
 
 .log:hover {
   background: var(--row-hover);
-}
-
-.log-list > .log:last-child {
-  border-bottom: 0;
 }
 
 .log-time {

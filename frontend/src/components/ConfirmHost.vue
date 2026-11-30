@@ -94,7 +94,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 }
 
 .dialog-title {
-  font-family: var(--font-sans);
+  font-family: var(--font-serif);
   font-size: var(--text-h3);
 }
 

@@ -12,7 +12,6 @@ import {
 } from '../api/notes'
 import { isLoggedIn } from '../api/auth'
 import LoadingRows from '../components/LoadingRows.vue'
-import KnowledgeGraph from '../components/KnowledgeGraph.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -38,45 +37,6 @@ const currentSort = computed<'recent' | 'views' | 'recommended'>(() => {
   return 'recent'
 })
 const searchInput = ref(currentKeyword.value)
-
-type GraphActivation = { type: string; label: string }
-
-/** 当前列表里的文章与标签关系。它不是装饰：点标签节点会筛选，点文章节点会进入阅读。 */
-const graphData = computed(() => {
-  const tagCounts = new Map<string, number>()
-  posts.value.forEach((post) => post.tags.forEach((tag) => tagCounts.set(tag, (tagCounts.get(tag) ?? 0) + 1)))
-  const topTags = [...tagCounts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'zh-CN')).slice(0, 8)
-  const visibleTags = new Set(topTags.map(([tag]) => tag))
-  return {
-    nodes: [
-      ...posts.value.map((post) => ({
-        id: `post:${post.slug}`,
-        label: post.title,
-        type: 'post' as const,
-        href: router.resolve({ name: 'blog-detail', params: { slug: post.slug } }).href,
-        meta: `${post.publishedAt?.slice(0, 10) ?? ''}${post.viewCount != null ? ` · ${post.viewCount} 阅` : ''}`,
-        degree: post.tags.length,
-        excerpt: post.summary,
-      })),
-      ...topTags.map(([tag, count]) => ({
-        id: `tag:${tag}`,
-        label: tag,
-        type: 'tag' as const,
-        meta: `${count} 篇当前结果`,
-        degree: count,
-      })),
-    ],
-    edges: posts.value.flatMap((post) =>
-      post.tags
-        .filter((tag) => visibleTags.has(tag))
-        .map((tag) => ({ source: `post:${post.slug}`, target: `tag:${tag}`, weight: 1 })),
-    ),
-  }
-})
-
-function onGraphActivate(node: GraphActivation) {
-  if (node.type === 'tag') filterTag(node.label)
-}
 
 const hasFilter = computed(() => Boolean(currentTag.value || currentKeyword.value))
 const hasPrev = computed(() => page.value > 0)
@@ -323,21 +283,6 @@ onMounted(() => {
       </div>
     </header>
 
-    <section v-if="posts.length && !loading" class="atlas-section" aria-label="当前文章关系图">
-      <div class="atlas-head">
-        <span>当前结果图谱</span>
-        <span class="atlas-note">拖动 / 缩放 / 点标签筛选 / 点文章阅读</span>
-      </div>
-      <KnowledgeGraph
-        :nodes="graphData.nodes"
-        :edges="graphData.edges"
-        :height="260"
-        compact
-        label="当前博客文章与标签关系图"
-        @activate="onGraphActivate"
-      />
-    </section>
-
     <div v-if="hotTags.length" class="tag-cloud" aria-label="热门标签">
       <span class="tag-cloud-label">标签</span>
       <button
@@ -467,24 +412,24 @@ onMounted(() => {
 
 .sort-tabs {
   display: inline-flex;
-  padding: 3px;
-  border-radius: var(--pill);
-  background: var(--chip);
+  padding: 2px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  background: var(--surface);
   gap: 2px;
 }
 
 .sort-tab {
   border: none;
   background: transparent;
-  padding: 5px 13px;
-  border-radius: var(--pill);
-  font-size: 13px;
-  color: var(--ink-2);
+  padding: 3px 9px;
+  border-radius: calc(var(--radius) - 2px);
+  font-size: var(--text-xs);
+  color: var(--ink-3);
   cursor: pointer;
   transition:
     background-color var(--dur-1) var(--ease-soft),
-    color var(--dur-1) var(--ease-soft),
-    box-shadow var(--dur-1) var(--ease-soft);
+    color var(--dur-1) var(--ease-soft);
 }
 
 .sort-tab:hover {
@@ -492,8 +437,8 @@ onMounted(() => {
 }
 
 .sort-tab.is-active {
-  background: var(--surface);
-  color: var(--ink);
+  background: var(--paper);
+  color: var(--pen);
   font-weight: 500;
   box-shadow: var(--lift-1);
 }
@@ -548,22 +493,20 @@ onMounted(() => {
 .search-box {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 4px 6px 4px 14px;
-  border: 1px solid transparent;
-  border-radius: var(--pill);
-  background: var(--chip);
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  background: var(--surface);
   color: var(--ink-2);
   transition:
     border-color var(--dur-1) var(--ease-soft),
-    box-shadow var(--dur-1) var(--ease-soft),
-    background-color var(--dur-1) var(--ease-soft);
+    box-shadow var(--dur-1) var(--ease-soft);
 }
 
 .search-box:focus-within {
   border-color: var(--pen);
-  background: var(--surface);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--pen) 16%, transparent);
+  box-shadow: 0 0 0 2px var(--pen-soft);
 }
 
 .search-icon {
@@ -595,19 +538,16 @@ onMounted(() => {
   color: var(--ink-3);
 }
 
-/* 搜索按钮收成一颗小药丸，和右侧的 RSS 放在同一排 */
 .search-submit {
   flex-shrink: 0;
-  height: 26px;
-  padding: 0 12px;
+  padding: 2px 0 2px 10px;
   border: none;
-  border-radius: var(--pill);
-  background: var(--surface);
-  color: var(--ink-2);
-  font-size: 12px;
+  border-left: 1px solid var(--hairline);
+  background: none;
+  color: var(--pen);
+  font-size: var(--text-sm);
   font-family: inherit;
   cursor: pointer;
-  box-shadow: var(--lift-1);
   transition: color var(--dur-1) var(--ease-soft);
 }
 
@@ -615,47 +555,18 @@ onMounted(() => {
   color: var(--ink);
 }
 
-.atlas-section {
-  margin: 20px 0 20px;
-  padding: 14px;
-  border-radius: 24px;
-  background: var(--tile);
-}
-
-.atlas-section :deep(.knowledge-graph) {
-  border: 0;
-  border-radius: 16px;
-  box-shadow: var(--lift-2);
-}
-
-.atlas-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 14px;
-  color: var(--ink-2);
-  font-size: 14px;
-  font-weight: 500;
-}
-
-.atlas-note {
-  color: var(--ink-3);
-  font-size: 13px;
-  font-weight: 400;
-}
-
 .tag-cloud {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
   margin-bottom: var(--space-5);
 }
 
 .tag-cloud-label {
-  font-size: 13px;
+  font-size: var(--text-xs);
   color: var(--ink-3);
+  letter-spacing: 0.08em;
   margin-right: 2px;
 }
 
@@ -663,13 +574,13 @@ onMounted(() => {
   display: inline-flex;
   align-items: baseline;
   gap: 4px;
-  padding: 5px 11px;
-  border: 1px solid transparent;
-  border-radius: var(--pill);
-  background: var(--chip);
+  padding: 2px 9px;
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  background: transparent;
   color: var(--ink-2);
   font-family: inherit;
-  font-size: 12px;
+  font-size: var(--text-xs);
   cursor: pointer;
   transition:
     color var(--dur-1) var(--ease-soft),
@@ -677,10 +588,7 @@ onMounted(() => {
     background-color var(--dur-1) var(--ease-soft);
 }
 
-.cloud-tag:hover {
-  color: var(--ink);
-}
-
+.cloud-tag:hover,
 .cloud-tag.is-active {
   color: var(--pen);
   border-color: var(--pen);
@@ -749,20 +657,22 @@ onMounted(() => {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 12px;
-  border-radius: var(--pill);
-  background: var(--chip);
-  font-size: 13px;
+  padding: 5px 10px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  font-size: var(--text-sm);
   color: var(--ink-2);
   white-space: nowrap;
   transition:
     color var(--dur-1) var(--ease-soft),
+    border-color var(--dur-1) var(--ease-soft),
     background-color var(--dur-1) var(--ease-soft);
 }
 
 .feed:hover {
   color: var(--pen);
-  background: var(--pen-soft);
+  border-color: var(--pen);
+  background: var(--row-hover);
   text-decoration: none;
 }
 
@@ -790,11 +700,11 @@ onMounted(() => {
 
 .year-label {
   margin-bottom: var(--space-2);
-  font-family: var(--font-sans);
-  font-size: 30px;
-  font-weight: 600;
+  font-family: var(--font-serif);
+  font-size: 34px;
+  font-weight: 500;
   color: var(--ink-3);
-  letter-spacing: -0.02em;
+  letter-spacing: 0.02em;
   font-variant-numeric: tabular-nums;
   line-height: 1;
 }
@@ -803,8 +713,6 @@ onMounted(() => {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: grid;
-  gap: 0;
   border-top: 1px solid var(--hairline);
 }
 
@@ -812,7 +720,14 @@ onMounted(() => {
   display: grid;
   grid-template-columns: 72px minmax(0, 1fr);
   gap: var(--space-5);
-  padding: 22px 0;
+  padding: var(--space-5) var(--space-4);
+  margin: 0 calc(var(--space-4) * -1);
+  border-bottom: 1px solid var(--hairline);
+  transition: background-color var(--dur-1) var(--ease-soft);
+}
+
+.post:hover {
+  background: var(--row-hover);
 }
 
 .post-aside {
@@ -846,17 +761,21 @@ onMounted(() => {
 
 .post-title {
   display: inline-block;
-  font-family: var(--font-sans);
-  font-size: 20px;
-  font-weight: 600;
-  letter-spacing: -0.015em;
-  line-height: 1.35;
+  font-family: var(--font-serif);
+  font-size: 22px;
+  line-height: 1.4;
   color: var(--ink);
   max-width: 100%;
 }
 
 .post-title-text {
-  transition: color var(--dur-1) var(--ease-soft);
+  background-image: linear-gradient(var(--pen), var(--pen));
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 0% 1px;
+  transition:
+    background-size var(--dur-3) var(--ease-out),
+    color var(--dur-1) var(--ease-soft);
 }
 
 .post-title:hover {
@@ -865,13 +784,14 @@ onMounted(() => {
 
 .post-title:hover .post-title-text {
   color: var(--pen);
+  background-size: 100% 1px;
 }
 
 .post-summary {
   margin-top: 6px;
   color: var(--ink-2);
-  font-size: 15px;
-  line-height: 1.6;
+  font-size: var(--text-sm);
+  line-height: 1.7;
   max-width: 38rem;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -921,11 +841,12 @@ onMounted(() => {
   cursor: pointer;
   border: none;
   font-family: inherit;
-  padding: 3px 9px;
-  border-radius: var(--pill);
-  background: var(--chip);
+  padding: 1px 7px;
+  border-radius: 10px;
+  background: var(--paper-deep);
   color: var(--ink-3);
-  font-size: 12px;
+  font-size: 11px;
+  letter-spacing: 0.01em;
   transition:
     background-color var(--dur-1),
     color var(--dur-1);
@@ -943,8 +864,8 @@ onMounted(() => {
 }
 
 .empty-title {
+  font-family: var(--font-serif);
   font-size: var(--text-h3);
-  font-weight: 600;
 }
 
 .empty-hint {
@@ -971,132 +892,24 @@ onMounted(() => {
   font-variant-numeric: tabular-nums;
 }
 
-/* 博客页：大标题 + 分段控件 + 年份分组的清单，苹果式页面骨架。 */
-.blog {
-  max-width: 1024px;
-}
-
-.page-head {
-  display: block;
-  margin-bottom: 24px;
-  padding: 0;
-  border: 0;
-}
-
-.page-title {
-  font-size: var(--text-h1);
-  line-height: 1.15;
-  letter-spacing: -0.02em;
-  font-weight: 600;
-}
-
-.page-note {
-  max-width: 40rem;
-  font-size: 17px;
-  line-height: 1.6;
-}
-
-.head-actions {
-  justify-content: space-between;
-  margin-top: 28px;
-  padding: 0;
-  border: 0;
-}
-
-.year {
-  display: grid;
-  grid-template-columns: 96px minmax(0, 1fr);
-  gap: 32px;
-}
-
-.year-label {
-  position: sticky;
-  top: 12px;
-  align-self: start;
-  margin-bottom: 0;
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--ink-3);
-  text-align: left;
-  font-variant-numeric: tabular-nums;
-}
-
-.year .posts {
-  min-width: 0;
-}
-
-.post {
-  grid-template-columns: 64px minmax(0, 1fr);
-  padding: 16px 10px;
-  border-radius: 0;
-  border-bottom: 1px solid var(--hairline);
-  background: transparent;
-  transition: background-color var(--dur-1) var(--ease-soft);
-}
-
-.post:hover {
-  background: var(--row-hover);
-}
-
 @media (max-width: 640px) {
-  .atlas-head {
-    flex-direction: column;
-    gap: 4px;
+  .post {
+    grid-template-columns: 52px minmax(0, 1fr);
+    gap: var(--space-3);
   }
 
-  .atlas-section {
-    padding: 16px;
-    border-radius: 20px;
+  .year-label {
+    font-size: 26px;
   }
 
-  .search-box {
-    flex: 1 1 100%;
-  }
-
+  /* 手机上把搜索框撑满一行：90px 只能看到两三个字，输完就看不到自己打了什么 */
   .search-input {
     flex: 1;
     min-width: 0;
     width: auto;
   }
-
   .search-input:focus {
     width: auto;
-  }
-
-  .blog {
-    padding-top: 28px;
-  }
-
-  .year {
-    display: block;
-  }
-
-  .year-label {
-    position: static;
-    margin-bottom: 8px;
-    text-align: left;
-  }
-
-  .head-actions {
-    justify-content: flex-start;
-  }
-
-  /* 手机上把日期抬到标题上方，正文拿到整行宽度，标题不再被压成两行 */
-  .post {
-    grid-template-columns: 1fr;
-    gap: 8px;
-    padding: 20px 20px;
-  }
-
-  .post-aside {
-    flex-direction: row;
-    align-items: baseline;
-    gap: 10px;
-    padding-top: 0;
-  }
-
-  .year-label {
-    font-size: 24px;
   }
 }
 </style>

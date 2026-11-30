@@ -272,7 +272,7 @@ async function submit() {
 </script>
 
 <template>
-  <section class="page console settings">
+  <section class="page settings">
     <header class="page-head">
       <div>
         <h1 class="page-title">账号设置</h1>
@@ -606,32 +606,15 @@ async function submit() {
 
 <style scoped>
 .settings {
-  max-width: 640px;
-  margin-left: 0;
+  max-width: 620px;
 }
 
-/* 表单是一张白面板：字段行 = 左标签 + 右输入框，行间内缩发丝线，
-   像系统设置里的分组，而不是一列悬空的输入框。 */
 .settings-form {
-  padding: 0;
-  border-top: 1px solid var(--hairline);
-}
-
-.field-block {
-  display: grid;
-  grid-template-columns: 128px minmax(0, 1fr);
-  align-items: center;
-  gap: 16px;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--hairline);
+  margin-top: var(--space-6);
 }
 
 .field-block + .field-block {
-  margin-top: 0;
-}
-
-.field-block .field {
-  height: 34px;
+  margin-top: var(--space-5);
 }
 
 .field-gap {
@@ -685,17 +668,15 @@ async function submit() {
 }
 
 .settings-submit {
-  display: block;
-  width: auto;
-  min-width: 128px;
-  height: 38px;
-  margin: 18px 0 0 auto;
+  width: 100%;
+  height: 40px;
+  margin-top: var(--space-6);
 }
 
 /* ───────── 备份状态 ───────── */
 .backup {
-  margin-top: 32px;
-  padding: 16px 0 0;
+  margin-top: var(--space-7);
+  padding-top: var(--space-5);
   border-top: 1px solid var(--hairline);
 }
 
@@ -708,10 +689,9 @@ async function submit() {
 }
 
 .backup-title {
-  font-family: var(--font-sans);
-  font-size: 17px;
+  font-family: var(--font-serif);
+  font-size: var(--text-h3);
   font-weight: 600;
-  letter-spacing: -0.01em;
 }
 
 .backup-line {
@@ -782,21 +762,15 @@ async function submit() {
   padding: 0;
   list-style: none;
   display: grid;
+  gap: 6px;
 }
 
 .health-row {
-  display: grid;
-  grid-template-columns: 6px minmax(0, 1fr) auto;
-  align-items: center;
-  column-gap: 10px;
-  row-gap: 4px;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--hairline);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-3);
   font-size: var(--text-sm);
-}
-
-.health-list > .health-row:last-child {
-  border-bottom: 0;
 }
 
 .health-dot {
@@ -817,7 +791,7 @@ async function submit() {
 }
 
 .health-state {
-  color: var(--ink-2);
+  color: var(--pen);
   font-variant-numeric: tabular-nums;
 }
 
@@ -826,27 +800,8 @@ async function submit() {
 }
 
 .health-impact {
-  grid-column: 2 / -1;
   color: var(--ink-3);
   font-size: var(--text-xs);
-}
-
-@media (max-width: 640px) {
-  /* 手机上「标签 + 输入框」并排只剩一条窄缝，改为上下两行 */
-  .field-block {
-    grid-template-columns: 1fr;
-    gap: 6px;
-    align-items: stretch;
-  }
-
-  .settings-form {
-    padding: 4px 16px 16px;
-  }
-
-  .settings-submit {
-    width: 100%;
-    margin: 16px 0 0;
-  }
 }
 
 /* 「服务器上跑的是哪一版」以前只能 ssh 上去翻镜像时间，这里直接显示短 commit */

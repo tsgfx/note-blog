@@ -579,7 +579,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section class="page console library">
+  <section class="page library">
     <p v-if="accessNotice" class="notice notice-warn access-notice">
       {{ accessNotice }}
       <button type="button" class="btn-text-link" @click="accessNotice = ''">知道了</button>
@@ -1062,8 +1062,7 @@ onBeforeUnmount(() => {
   gap: 1px;
   max-height: calc(100vh - 120px);
   overflow: auto;
-  padding: 0 12px 0 0;
-  border-right: 1px solid var(--hairline);
+  padding-right: var(--space-2);
 }
 
 .lib {
@@ -1071,9 +1070,9 @@ onBeforeUnmount(() => {
   display: flex;
   justify-content: space-between;
   gap: var(--space-3);
-  padding: 6px 8px;
+  padding: 7px 10px;
   border: 0;
-  border-radius: var(--r-control);
+  border-radius: var(--radius);
   background: none;
   color: var(--ink-2);
   font: inherit;
@@ -1085,9 +1084,18 @@ onBeforeUnmount(() => {
     color var(--dur-1) var(--ease-soft);
 }
 
-/* 选中项用整块底色表达：白面板里的竖条会像没对齐的表格线 */
+/* 选中项左侧的竖条：比整块换底色更轻，也更像"书脊" */
 .lib::before {
-  content: none;
+  content: '';
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  left: 0;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--pen);
+  transform: scaleY(0);
+  transition: transform var(--dur-2) var(--ease-out);
 }
 
 .lib:hover {
@@ -1186,29 +1194,32 @@ onBeforeUnmount(() => {
 }
 
 .segments {
-  display: inline-flex;
-  gap: 2px;
-  padding: 3px;
-  border-radius: 10px;
-  background: var(--chip);
+  display: flex;
+  gap: var(--space-4);
 }
 
 .segments button {
-  padding: 4px 12px;
+  position: relative;
+  padding: 2px 0;
   border: 0;
-  border-radius: 8px;
   background: none;
   font: inherit;
-  font-size: 13px;
-  color: var(--ink-2);
+  font-size: var(--text-sm);
+  color: var(--ink-3);
   cursor: pointer;
-  transition:
-    background-color var(--dur-1) var(--ease-soft),
-    color var(--dur-1) var(--ease-soft);
+  transition: color var(--dur-1);
 }
 
 .segments button::after {
-  content: none;
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: -2px;
+  left: 0;
+  height: 1px;
+  background: var(--pen);
+  transform: scaleX(0);
+  transition: transform var(--dur-2) var(--ease-out);
 }
 
 .segments button:hover {
@@ -1217,8 +1228,10 @@ onBeforeUnmount(() => {
 
 .segments button.on {
   color: var(--ink);
-  background: var(--tile);
-  box-shadow: var(--lift-1);
+}
+
+.segments button.on::after {
+  transform: scaleX(1);
 }
 
 /* 排序开关：同一颗按钮来回切，比两个 tab 省地方，也不必解释哪个是默认 */
@@ -1268,16 +1281,16 @@ onBeforeUnmount(() => {
 /* 批量条吸顶：选中后往下翻也还能操作，不用滚回去 */
 .bulk {
   position: sticky;
-  top: 48px;
+  top: 56px;
   z-index: 12;
   display: flex;
   align-items: center;
   gap: var(--space-3);
   margin-bottom: var(--space-3);
-  padding: 8px 14px;
-  border: 1px solid var(--hairline);
-  border-radius: 12px;
-  background: var(--tile);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--pen-soft);
+  border-radius: 6px;
+  background: var(--pen-soft);
   backdrop-filter: blur(8px);
 }
 
@@ -1313,8 +1326,8 @@ onBeforeUnmount(() => {
 .row::before {
   content: '';
   position: absolute;
-  inset: 0;
-  border-radius: 10px;
+  inset: 0 calc(var(--space-4) * -1);
+  border-radius: 4px;
   background: var(--row-hover);
   opacity: 0;
   transition: opacity var(--dur-1) var(--ease-soft);
@@ -1328,7 +1341,7 @@ onBeforeUnmount(() => {
   position: absolute;
   top: 10px;
   bottom: 10px;
-  left: 6px;
+  left: calc(var(--space-4) * -1);
   width: 2px;
   border-radius: 1px;
   background: var(--pen);
@@ -1460,7 +1473,7 @@ onBeforeUnmount(() => {
 }
 
 .empty-title {
-  font-family: var(--font-sans);
+  font-family: var(--font-serif);
   font-size: var(--text-h3);
   color: var(--ink);
 }
@@ -1514,21 +1527,27 @@ onBeforeUnmount(() => {
     display: none;
   }
 
-  /*
-   * 手机上目录树是一整块组件，拆不成横滑的胶囊条（试过 grid-auto-flow: column，
-   * 整棵树会被当成一列纵向堆到底）。改成一块可滚动的筛选面板：
-   * 定高、内部滚动，目录和标签都在，列表照常在用。
-   */
   .libraries {
     position: static;
-    display: block;
-    max-height: 300px;
-    overflow-y: auto;
-    padding: 8px;
+    grid-auto-flow: column;
+    grid-auto-columns: max-content;
+    max-height: none;
+    padding-bottom: var(--space-2);
+    overflow-x: auto;
   }
 
-  .shelf {
-    margin-top: 14px;
+  .lib::before {
+    top: auto;
+    bottom: 0;
+    left: 8px;
+    right: 8px;
+    width: auto;
+    height: 2px;
+    transform: scaleX(0);
+  }
+
+  .lib-active::before {
+    transform: scaleX(1);
   }
 
   .row {

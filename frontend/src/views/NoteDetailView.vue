@@ -86,7 +86,6 @@ const seriesName = computed(() => {
  */
 const publishedDate = computed(() => isoDate(note.value?.publishedAt))
 const updatedLater = computed(() => Boolean(publishedDate.value && date.value && date.value !== publishedDate.value))
-
 const republishing = ref(false)
 
 /** 中文按 400 字/分钟估算，仅用于让读者心里有个数 */
@@ -676,7 +675,7 @@ onBeforeUnmount(() => {
 
 .progress {
   position: fixed;
-  top: 48px;
+  top: 55px;
   right: 0;
   left: 0;
   z-index: 19;
@@ -699,7 +698,7 @@ onBeforeUnmount(() => {
 
 .reader-head {
   max-width: var(--measure);
-  margin-bottom: 44px;
+  margin-bottom: var(--space-6);
   animation: rise var(--dur-3) var(--ease-out) backwards;
 }
 
@@ -735,17 +734,18 @@ onBeforeUnmount(() => {
   margin-top: var(--space-4);
   padding: 8px 14px;
   background: var(--paper-deep);
-  border-radius: var(--radius);
-  font-size: 13px;
+  border-left: 3px solid var(--pen);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  font-size: var(--text-xs);
   color: var(--ink-2);
   flex-wrap: wrap;
 }
 
 .series-badge {
-  padding: 2px 8px;
+  padding: 1px 6px;
   background: var(--pen);
   color: var(--on-pen);
-  border-radius: var(--pill);
+  border-radius: 4px;
   font-weight: 500;
   font-size: 11px;
 }
@@ -773,20 +773,19 @@ onBeforeUnmount(() => {
 }
 
 .reader-title {
-  margin-top: 14px;
-  font-size: clamp(38px, 5vw, 54px);
-  font-weight: 600;
-  line-height: 1.08;
-  letter-spacing: -0.03em;
+  font-family: var(--font-serif);
+  font-size: var(--text-h1);
+  line-height: 1.3;
+  letter-spacing: 0.005em;
 }
 
 .reader-meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px var(--space-3);
+  gap: var(--space-3);
   margin-top: var(--space-4);
-  font-size: 14px;
+  font-size: var(--text-sm);
   color: var(--ink-3);
 }
 
@@ -807,10 +806,10 @@ onBeforeUnmount(() => {
 }
 
 .meta-tag {
-  padding: 3px 10px;
-  border-radius: var(--pill);
+  padding: 1px 7px;
+  border-radius: 10px;
   background: var(--paper-deep);
-  font-size: 12px;
+  font-size: 11px;
 }
 
 /* 可点的标签：底纹在悬浮时转成主题色，和不可点的纯展示标签区分开 */
@@ -1033,13 +1032,15 @@ onBeforeUnmount(() => {
 /* ───────── 相关笔记 ───────── */
 .related {
   max-width: var(--measure);
-  margin-top: 72px;
+  margin-top: var(--space-7);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--hairline);
 }
 
 .related-title {
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--ink-2);
+  font-size: var(--text-xs);
+  letter-spacing: 0.08em;
+  color: var(--ink-3);
   margin-bottom: var(--space-3);
 }
 
@@ -1052,19 +1053,22 @@ onBeforeUnmount(() => {
 .related-card {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 20px;
-  border-radius: 18px;
-  background: var(--paper-deep);
+  gap: 6px;
+  padding: var(--space-4);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  background: var(--surface);
   text-decoration: none;
   transition:
-    background-color var(--dur-1) var(--ease-soft),
-    transform var(--dur-2) var(--ease-out);
+    border-color var(--dur-1) var(--ease-soft),
+    transform var(--dur-2) var(--ease-out),
+    box-shadow var(--dur-2) var(--ease-soft);
 }
 
 .related-card:hover {
-  background: color-mix(in srgb, var(--paper-deep) 86%, var(--ink));
-  transform: translateY(-1px);
+  border-color: var(--pen);
+  transform: translateY(-2px);
+  box-shadow: var(--lift-2);
 }
 
 .related-card-head {
@@ -1076,19 +1080,20 @@ onBeforeUnmount(() => {
 
 .related-badge {
   font-size: 11px;
+  font-family: var(--font-sans);
   color: var(--pen);
-  background: var(--pen-soft);
-  padding: 2px 8px;
-  border-radius: var(--pill);
+  background: var(--pen-soft, rgba(46, 117, 182, 0.08));
+  padding: 1px 6px;
+  border-radius: 10px;
   white-space: nowrap;
   font-weight: 500;
 }
 
 .related-name {
+  font-family: var(--font-serif);
   color: var(--ink);
-  font-size: 16px;
-  font-weight: 500;
-  line-height: 1.45;
+  font-size: 15px;
+  line-height: 1.5;
 }
 
 .related-summary {
@@ -1096,9 +1101,9 @@ onBeforeUnmount(() => {
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  color: var(--ink-2);
-  font-size: 13px;
-  line-height: 1.6;
+  color: var(--ink-3);
+  font-size: var(--text-xs);
+  line-height: 1.7;
 }
 
 /* ───────── 相邻文章导航 ───────── */
@@ -1115,19 +1120,22 @@ onBeforeUnmount(() => {
 .adjacent-card {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 20px;
-  border-radius: 18px;
-  background: var(--paper-deep);
+  gap: 6px;
+  padding: var(--space-4);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  background: var(--surface);
   text-decoration: none;
   transition:
-    background-color var(--dur-1) var(--ease-soft),
-    transform var(--dur-2) var(--ease-out);
+    border-color var(--dur-1) var(--ease-soft),
+    transform var(--dur-2) var(--ease-out),
+    box-shadow var(--dur-2) var(--ease-soft);
 }
 
 .adjacent-card:hover {
-  background: color-mix(in srgb, var(--paper-deep) 86%, var(--ink));
-  transform: translateY(-1px);
+  border-color: var(--pen);
+  transform: translateY(-2px);
+  box-shadow: var(--lift-2);
 }
 
 .adjacent-next {
@@ -1135,14 +1143,15 @@ onBeforeUnmount(() => {
 }
 
 .adjacent-hint {
-  font-size: 12px;
+  font-size: var(--text-xs);
   color: var(--ink-3);
+  letter-spacing: 0.05em;
 }
 
 .adjacent-title {
+  font-family: var(--font-serif);
   color: var(--ink);
-  font-size: 16px;
-  font-weight: 500;
+  font-size: 15px;
   line-height: 1.4;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -1390,7 +1399,7 @@ onBeforeUnmount(() => {
 }
 
 .backlink-name {
-  font-family: var(--font-sans);
+  font-family: var(--font-serif);
   color: var(--ink);
   font-size: 15px;
   font-weight: 600;
@@ -1430,7 +1439,7 @@ onBeforeUnmount(() => {
   font-size: 13px;
   font-weight: 500;
   color: #ffffff;
-  background: var(--pen-ink, #173b6c);
+  background: var(--pen-ink, #244a45);
   border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: 20px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
@@ -1444,7 +1453,7 @@ onBeforeUnmount(() => {
 
 .floating-quote-btn:hover {
   transform: translateX(-50%) scale(1.04);
-  background: var(--pen, #1f4f8f);
+  background: var(--pen, #2f5d57);
 }
 
 @keyframes floatPop {

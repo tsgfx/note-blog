@@ -77,25 +77,25 @@ async function drawCardToCanvas(): Promise<HTMLCanvasElement> {
       bg: '#fafaf7',
       primary: '#1c2326',
       secondary: '#5d666b',
-      accent: '#0071e3',
+      accent: '#2f5d57',
       border: '#e4e6e1',
-      tagBg: '#e8f1fb',
+      tagBg: '#eef2ee',
       seal: '#a4433a',
     },
     sage: {
-      bg: '#173f45',
+      bg: '#244a45',
       primary: '#f5f8f6',
       secondary: '#b8c9c4',
-      accent: '#e58a5a',
-      border: '#285f66',
-      tagBg: '#12343a',
-      seal: '#e58a5a',
+      accent: '#e8cb8d',
+      border: '#2e5d56',
+      tagBg: '#1b3b37',
+      seal: '#e8cb8d',
     },
     night: {
       bg: '#181e20',
       primary: '#fafaf7',
       secondary: '#8a9296',
-      accent: '#2997ff',
+      accent: '#7eb6ab',
       border: '#273136',
       tagBg: '#21292d',
       seal: '#d47b74',
@@ -438,7 +438,7 @@ function downloadCanvas(canvas: HTMLCanvasElement) {
   border: 1px solid #c8ccc4;
 }
 .dot-sage {
-  background: #173f45;
+  background: #244a45;
 }
 .dot-night {
   background: #181e20;
@@ -472,14 +472,14 @@ function downloadCanvas(canvas: HTMLCanvasElement) {
   outline-offset: -5px;
 }
 [data-card-theme='paper'] .card-brand {
-  color: #0071e3;
+  color: #2f5d57;
   font-weight: 600;
 }
 [data-card-theme='paper'] .card-date {
   color: #8a9296;
 }
 [data-card-theme='paper'] .card-quote-mark {
-  color: #0071e3;
+  color: #2f5d57;
 }
 [data-card-theme='paper'] .card-quote-text {
   color: #1c2326;
@@ -494,34 +494,34 @@ function downloadCanvas(canvas: HTMLCanvasElement) {
 
 /* 远山竹青风格 */
 [data-card-theme='sage'] {
-  background: #173f45;
+  background: #244a45;
   color: #f5f8f6;
-  border: 1px solid #285f66;
+  border: 1px solid #2e5d56;
 }
 [data-card-theme='sage'] .card-inner-frame {
-  border: 1px solid #285f66;
+  border: 1px solid #2e5d56;
   outline: 1px solid #2e5d56;
   outline-offset: -5px;
 }
 [data-card-theme='sage'] .card-brand {
-  color: #e58a5a;
+  color: #e8cb8d;
   font-weight: 600;
 }
 [data-card-theme='sage'] .card-date {
   color: #b8c9c4;
 }
 [data-card-theme='sage'] .card-quote-mark {
-  color: #e58a5a;
+  color: #e8cb8d;
 }
 [data-card-theme='sage'] .card-quote-text {
   color: #f5f8f6;
 }
 [data-card-theme='sage'] .card-divider {
-  background: #285f66;
+  background: #2e5d56;
 }
 [data-card-theme='sage'] .card-seal {
-  border-color: #e58a5a;
-  color: #e58a5a;
+  border-color: #e8cb8d;
+  color: #e8cb8d;
 }
 
 /* 深邃夜墨风格 */
@@ -536,14 +536,14 @@ function downloadCanvas(canvas: HTMLCanvasElement) {
   outline-offset: -5px;
 }
 [data-card-theme='night'] .card-brand {
-  color: #8db8e8;
+  color: #7eb6ab;
   font-weight: 600;
 }
 [data-card-theme='night'] .card-date {
   color: #8a9296;
 }
 [data-card-theme='night'] .card-quote-mark {
-  color: #8db8e8;
+  color: #7eb6ab;
 }
 [data-card-theme='night'] .card-quote-text {
   color: #fafaf7;
