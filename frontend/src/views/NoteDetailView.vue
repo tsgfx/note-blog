@@ -700,13 +700,20 @@ onBeforeUnmount(() => {
   max-width: 1040px;
 }
 
-/* 公开文章单栏：正文居中，不再给右侧大纲留列 */
+/* 公开文章单栏：正文居中并放宽到约 46rem（每行 42–44 个汉字），
+   比全局阅读栏宽一点，长文不再显得挤 */
 .reading.is-public .reader {
-  max-width: calc(var(--measure) + 3rem);
+  max-width: 50rem;
   margin-inline: auto;
 }
 
 .reading.is-public .reader-head {
+  max-width: 46rem;
+  margin-inline: auto;
+}
+
+.reading.is-public .prose {
+  max-width: 46rem;
   margin-inline: auto;
 }
 
