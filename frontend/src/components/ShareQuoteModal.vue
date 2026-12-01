@@ -71,34 +71,34 @@ async function drawCardToCanvas(): Promise<HTMLCanvasElement> {
   const ctx = canvas.getContext('2d')
   if (!ctx) throw new Error('无法初始化 Canvas 绘图引擎')
 
-  // 配色方案配置：与站点水墨令牌同源（宣纸 / 青墨 / 夜墨）
+  // 配色方案配置
   const palette = {
     paper: {
-      bg: '#f7f5ef',
-      primary: '#141414',
-      secondary: '#474744',
-      accent: '#a3302a',
-      border: '#d9d5c9',
-      tagBg: '#efece3',
-      seal: '#a3302a',
+      bg: '#fafaf7',
+      primary: '#1c2326',
+      secondary: '#5d666b',
+      accent: '#2f5d57',
+      border: '#e4e6e1',
+      tagBg: '#eef2ee',
+      seal: '#a4433a',
     },
     sage: {
-      bg: '#eef1ee',
-      primary: '#1b2b27',
-      secondary: '#4a5b55',
-      accent: '#3f5d54',
-      border: '#d3dad4',
-      tagBg: '#e3e9e5',
-      seal: '#a3302a',
+      bg: '#244a45',
+      primary: '#f5f8f6',
+      secondary: '#b8c9c4',
+      accent: '#e8cb8d',
+      border: '#2e5d56',
+      tagBg: '#1b3b37',
+      seal: '#e8cb8d',
     },
     night: {
-      bg: '#131312',
-      primary: '#ece9e1',
-      secondary: '#8b877d',
-      accent: '#d87a70',
-      border: '#2e2c28',
-      tagBg: '#1e1d1a',
-      seal: '#d87a70',
+      bg: '#181e20',
+      primary: '#fafaf7',
+      secondary: '#8a9296',
+      accent: '#7eb6ab',
+      border: '#273136',
+      tagBg: '#21292d',
+      seal: '#d47b74',
     },
   }[theme.value]
 
@@ -322,7 +322,7 @@ function downloadCanvas(canvas: HTMLCanvasElement) {
 .share-modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: var(--z-share);
+  z-index: 100;
   display: flex;
   align-items: center;
   justify-content: center;

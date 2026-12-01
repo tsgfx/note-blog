@@ -53,7 +53,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 .scrim {
   position: fixed;
   inset: 0;
-  z-index: var(--z-confirm);
+  z-index: 70;
   display: grid;
   place-items: center;
   padding: var(--space-4);

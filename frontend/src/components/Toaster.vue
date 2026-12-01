@@ -25,7 +25,7 @@ import { dismiss, toasts } from '../lib/feedback'
   position: fixed;
   right: var(--space-5);
   bottom: var(--space-5);
-  z-index: var(--z-toast);
+  z-index: 60;
   display: flex;
   flex-direction: column;
   align-items: flex-end;

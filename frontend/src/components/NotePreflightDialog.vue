@@ -150,7 +150,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 .pf-scrim {
   position: fixed;
   inset: 0;
-  z-index: var(--z-preflight);
+  z-index: 90;
   display: grid;
   place-items: center;
   padding: var(--space-5);

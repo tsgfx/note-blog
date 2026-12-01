@@ -38,32 +38,3 @@ export function applyArticleSeo(title: string, description: string) {
   setMeta('meta[property="og:description"]', 'property', 'og:description', desc)
   setMeta('meta[property="og:type"]', 'property', 'og:type', 'article')
 }
-
-/**
- * 列表页的一行摘要：先按 Markdown / LaTeX 语义压平，再截断。
- *
- * <p>旧实现直接把 `summary` 截前 N 个字符，`$D_{KL}(P\\|Q)$` 这种公式会留下
- * 半截美元符号和反斜杠，`[文字](链接)` 也会原样露出来。这里先去掉代码块、
- * 图片、公式与链接语法，再取纯文字。
- */
-export function plainExcerpt(markdown: string | undefined, limit = 96): string {
-  if (!markdown) return ''
-  const text = markdown
-    .replace(/```[\s\S]*?```/g, ' ')
-    .replace(/\$\$[\s\S]*?\$\$/g, ' ')
-    .replace(/\$[^$\n]+\$/g, ' ')
-    .replace(/\\\([\s\S]*?\\\)/g, ' ')
-    .replace(/\\\[[\s\S]*?\\\]/g, ' ')
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/<[^>]+>/g, ' ')
-    // Markdown 的转义（1\、 之类）在纯文本里没有意义，还原成原字符
-    .replace(/\\([\\`*_{}[\]()#+.!>|~-])/g, '$1')
-    .replace(/[#>*_`~|]+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-  if (text.length <= limit) return text
-  let cut = limit
-  if (cut > 0 && /[\uD800-\uDBFF]/.test(text.charAt(cut - 1))) cut -= 1
-  return `${text.slice(0, cut).trim()}…`
-}

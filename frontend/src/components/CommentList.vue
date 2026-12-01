@@ -152,9 +152,9 @@ onMounted(() => load(0))
 
 <style scoped>
 .comments {
-  margin-top: var(--space-7);
+  margin-top: var(--space-8);
   padding-top: var(--space-6);
-  border-top: 1px solid var(--hairline);
+  border-top: 1px solid var(--rule);
 }
 
 .comments-head {
@@ -171,7 +171,7 @@ onMounted(() => load(0))
   margin-left: var(--space-2);
   font-size: 0.85rem;
   font-weight: 400;
-  color: var(--ink-3);
+  color: var(--ink-faint);
 }
 
 .comment-form {
@@ -186,8 +186,8 @@ onMounted(() => load(0))
   line-height: 1.7;
   color: var(--ink);
   background: var(--paper);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-2);
   resize: vertical;
   transition: border-color var(--dur-1) var(--ease-soft);
 }
@@ -217,11 +217,11 @@ onMounted(() => load(0))
 .form-hint,
 .char-count {
   font-size: 0.82rem;
-  color: var(--ink-3);
+  color: var(--ink-faint);
 }
 
 .char-count {
-  color: var(--code-number);
+  color: var(--warn, #a4622a);
 }
 
 .form-error {
@@ -239,13 +239,13 @@ onMounted(() => load(0))
 .comments-note {
   padding: var(--space-4) 0;
   font-size: 0.9rem;
-  color: var(--ink-3);
+  color: var(--ink-faint);
 }
 
 .comment-replies {
   margin-top: var(--space-3);
   padding-left: var(--space-4);
-  border-left: 2px solid var(--hairline);
+  border-left: 2px solid var(--rule);
   list-style: none;
   display: flex;
   flex-direction: column;
@@ -266,7 +266,7 @@ onMounted(() => load(0))
 
 .comment-item {
   padding-bottom: var(--space-4);
-  border-bottom: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--rule-faint, var(--rule));
 }
 
 .comment-item:last-child {
@@ -288,13 +288,13 @@ onMounted(() => load(0))
 
 .comment-time {
   font-size: 0.78rem;
-  color: var(--ink-3);
+  color: var(--ink-faint);
 }
 
 .comment-body {
   font-size: 0.94rem;
   line-height: 1.75;
-  color: var(--ink-2);
+  color: var(--ink-soft);
   white-space: pre-wrap;
   word-break: break-word;
 }
@@ -309,7 +309,7 @@ onMounted(() => load(0))
 
 .pager-note {
   font-size: 0.82rem;
-  color: var(--ink-3);
+  color: var(--ink-faint);
 }
 
 .sr-only {

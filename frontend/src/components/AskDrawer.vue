@@ -360,7 +360,7 @@ onBeforeUnmount(() => {
 .ask-drawer-scrim {
   position: fixed;
   inset: 0;
-  z-index: var(--z-drawer);
+  z-index: 60;
   display: flex;
   justify-content: flex-end;
   pointer-events: none;
