@@ -20,10 +20,17 @@ function setMeta(selector: string, attr: 'name' | 'property', key: string, value
 /** 正文转纯文本，用于没有摘要时兜底生成 description */
 export function plainText(markdown: string, limit = 120): string {
   const text = markdown
-    .replace(/```[\s\S]*?```/g, ' ')
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/[#>*_`~-]/g, ' ')
+    .replace(/```[\s\S]*?```/g, ' ') // 代码块
+    .replace(/~~~[\s\S]*?~~~/g, ' ')
+    .replace(/\$\$[\s\S]*?\$\$/g, ' ') // 块级公式
+    .replace(/\\\[[\s\S]*?\\\]/g, ' ') // \[ ... \]
+    .replace(/\$[^$\n]+?\$/g, ' ') // 行内公式
+    .replace(/\\\([\s\S]*?\\\)/g, ' ') // \( ... \)
+    .replace(/`[^`]*`/g, ' ') // 行内代码
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ') // 图片
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1') // 链接保留文字
+    .replace(/^\s{0,3}(#{1,6}|>|[-*+]|\d+\.)\s+/gm, ' ') // 行首标记
+    .replace(/[#>*_`~|]/g, ' ') // 残余符号
     .replace(/\s+/g, ' ')
     .trim()
   return text.length > limit ? `${text.slice(0, limit)}…` : text

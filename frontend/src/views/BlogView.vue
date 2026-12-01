@@ -11,7 +11,14 @@ import {
   type TagCount,
 } from '../api/notes'
 import { isLoggedIn } from '../api/auth'
+import { plainText } from '../lib/seo'
 import LoadingRows from '../components/LoadingRows.vue'
+import SiteFoot from '../components/SiteFoot.vue'
+
+/** 摘要先压平 Markdown/LaTeX，再截断——否则列表里会漏出 `##`、`$...$` 这些源码 */
+function cleanSummary(raw?: string): string {
+  return raw ? plainText(raw, 96) : ''
+}
 
 const route = useRoute()
 const router = useRouter()
@@ -329,14 +336,19 @@ onMounted(() => {
 
     <template v-else-if="posts.length">
       <section v-for="group in groups" :key="group.year" class="year">
-        <h2 class="year-label">{{ group.year }}</h2>
+        <div class="year-head">
+          <h2 class="year-label">{{ group.year }}</h2>
+          <div v-ink-draw class="ink-rule-draw year-rule" aria-hidden="true">
+            <svg viewBox="0 0 600 10" preserveAspectRatio="none">
+              <path
+                pathLength="1"
+                d="M2 5 C40 3 70 6 110 5 150 4 175 7 220 5 268 3 300 6 348 5 392 4 420 7 470 5 520 3 556 6 598 5"
+              />
+            </svg>
+          </div>
+        </div>
         <ol class="posts">
-          <li
-            v-for="(post, index) in group.items"
-            :key="post.id"
-            class="post rise"
-            :style="{ '--i': Math.min(index, 10) }"
-          >
+          <li v-for="post in group.items" :key="post.id" class="post">
             <div class="post-aside">
               <time class="post-date" :datetime="post.publishedAt">{{ monthDayCompact(post.publishedAt) }}</time>
               <span v-if="post.viewCount != null" class="post-views" :title="`浏览量 ${post.viewCount}`">
@@ -350,7 +362,7 @@ onMounted(() => {
               <RouterLink class="post-title" :to="{ name: 'blog-detail', params: { slug: post.slug } }">
                 <span class="post-title-text">{{ post.title }}</span>
               </RouterLink>
-              <p v-if="post.summary" class="post-summary">{{ post.summary }}</p>
+              <p v-if="cleanSummary(post.summary)" class="post-summary">{{ cleanSummary(post.summary) }}</p>
               <!-- 关键词命中的是正文而不是摘要时，把那一句带出来，
                    否则读者看到一条"摘要里没有关键词"的结果，会以为搜索不准 -->
               <p v-else-if="post.matchSnippet" class="post-snippet">
@@ -399,6 +411,8 @@ onMounted(() => {
         <RouterLink class="btn btn-primary btn-sm" to="/notes">去笔记里挑几篇</RouterLink>
       </div>
     </div>
+
+    <SiteFoot />
   </section>
 </template>
 
@@ -698,8 +712,15 @@ onMounted(() => {
   margin-top: var(--space-7);
 }
 
+.year-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-bottom: var(--space-3);
+}
+
 .year-label {
-  margin-bottom: var(--space-2);
+  flex: none;
   font-family: var(--font-serif);
   font-size: 34px;
   font-weight: 500;
@@ -707,6 +728,11 @@ onMounted(() => {
   letter-spacing: 0.02em;
   font-variant-numeric: tabular-nums;
   line-height: 1;
+}
+
+.year-rule {
+  flex: 1;
+  margin: 0;
 }
 
 .posts {

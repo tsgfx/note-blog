@@ -62,6 +62,18 @@ const router = createRouter({
       meta: { title: '博客', public: true },
     },
     {
+      path: '/projects',
+      name: 'projects',
+      component: () => import('../views/ProjectsView.vue'),
+      meta: { title: '项目', public: true },
+    },
+    {
+      path: '/about',
+      name: 'about',
+      component: () => import('../views/AboutView.vue'),
+      meta: { title: '关于', public: true },
+    },
+    {
       path: '/blog/:slug',
       name: 'blog-detail',
       component: () => import('../views/NoteDetailView.vue'),

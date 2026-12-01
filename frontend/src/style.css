@@ -1,59 +1,68 @@
-/* 设计令牌：纸、墨、钢笔绿、荧光黄。只在这里定义颜色、字体和间距。 */
+/* 设计令牌：动态水墨。宣纸、松烟墨五色、朱砂点缀。只在这里定义颜色、字体、间距。 */
 :root {
-  --paper: #fafaf7;
-  --paper-deep: #f1f1ec;
-  --ink: #1c2326;
-  --ink-2: #5d666b;
-  --ink-3: #8a9296;
-  --hairline: #e2e4df;
-  --pen: #2f5d57;
-  --pen-ink: #244a45;
-  --pen-soft: #e4ece9;
-  --highlight: #f6e7a6;
-  --danger: #a4433a;
-  --surface: #ffffff;
-  --on-pen: #ffffff;
-  --on-danger: #ffffff;
+  /* 纸：宣纸本色 + 略深的托底 */
+  --paper: #f6f3ec;
+  --paper-deep: #efebe0;
+  --surface: #fbf9f3;
+
+  /* 墨分五色：焦(标题) 浓(正文) 淡(次要) 清(分隔线)。
+     全站文字只从这四档墨里取，灰度即信息层级。 */
+  --ink: #1a1815;
+  --ink-2: #4a453d;
+  --ink-3: #7c766a;
+  --hairline: #ddd7c8;
+
+  /* 朱砂：只作点缀（印章、当前态、主操作），不铺面 */
+  --pen: #a6311f;
+  --pen-ink: #8a2718;
+  --pen-soft: #ecdcd4;
+  --seal-ink: #a6311f;
+
+  --highlight: #ecdcc0;
+  --danger: #a6311f;
+  --surface-pen: #ecdcd4;
+  --on-pen: #faf7f0;
+  --on-danger: #faf7f0;
   --code-keyword: #8a3b2e;
   --code-number: #7a5c12;
-  --scrim: rgba(28, 35, 38, 0.32);
+  --scrim: rgba(26, 24, 21, 0.34);
   /* 问答抽屉的宽度。桌面端抽屉打开时主内容靠这个值整体左移（见 .main 的 ask-open 规则），
      抽屉本体也用它，两处必须同源，改宽度只动这一行。 */
   --ask-drawer-w: min(500px, 100vw);
-  --shadow: rgba(28, 35, 38, 0.18);
-  --toast-bg: #1c2326;
-  --toast-fg: #fafaf7;
-  --ok: #8fc7b4;
-  --code-bg: #f4f4f1;
-  --code-bar: #e9e9e4;
-  --code-border: #dcdfd9;
+  --shadow: rgba(26, 24, 21, 0.16);
+  --toast-bg: #1a1815;
+  --toast-fg: #f6f3ec;
+  --ok: #5a7355;
+  --code-bg: #efece2;
+  --code-bar: #e6e2d6;
+  --code-border: #d8d2c3;
 
-  /* 层次与动效。视觉识别仍是纸墨，这几项只负责「有没有反馈」 */
-  --row-hover: rgba(47, 93, 87, 0.05);
-  --row-active: rgba(47, 93, 87, 0.09);
-  --topbar-veil: rgba(250, 250, 247, 0.82);
-  --skeleton: #ecece7;
-  --skeleton-sheen: rgba(255, 255, 255, 0.72);
-  --lift-1: 0 1px 2px rgba(28, 35, 38, 0.05);
-  --lift-2: 0 2px 4px rgba(28, 35, 38, 0.05), 0 12px 28px -16px rgba(28, 35, 38, 0.28);
-  --lift-3: 0 24px 64px -24px rgba(28, 35, 38, 0.36);
+  /* 层次与动效 */
+  --row-hover: rgba(26, 24, 21, 0.04);
+  --row-active: rgba(166, 49, 31, 0.08);
+  --topbar-veil: rgba(246, 243, 236, 0.78);
+  --skeleton: #e9e5d9;
+  --skeleton-sheen: rgba(255, 255, 255, 0.6);
+  --lift-1: 0 1px 2px rgba(26, 24, 21, 0.05);
+  --lift-2: 0 2px 4px rgba(26, 24, 21, 0.05), 0 14px 32px -18px rgba(26, 24, 21, 0.26);
+  --lift-3: 0 24px 64px -24px rgba(26, 24, 21, 0.34);
+
+  /* 墨韵：顶部墨晕、飞白线描边色 */
+  --wash: rgba(26, 24, 21, 0.05);
+  --wash-pen: rgba(166, 49, 31, 0.045);
+  --feibai: #cfc8b6;
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-soft: cubic-bezier(0.4, 0, 0.2, 1);
-  --dur-1: 120ms;
-  --dur-2: 180ms;
-  --dur-3: 280ms;
+  /* 墨在动：慢一点，像渗开 */
+  --dur-1: 160ms;
+  --dur-2: 260ms;
+  --dur-3: 420ms;
+  --dur-wash: 1600ms;
 
-  /* 首页的墨晕背景：极低透明度，只在空白处流动，不压文字 */
-  --aurora-1: rgba(47, 93, 87, 0.14);
-  --aurora-2: rgba(246, 231, 166, 0.34);
-  --spot: rgba(47, 93, 87, 0.07);
-  /* 首页首屏的细网格，以及卡片被指针照到的暖光 */
-  --grid-line: rgba(47, 93, 87, 0.055);
-  --glow-warm: rgba(246, 231, 166, 0.62);
-
-  --font-serif: 'Songti SC', 'STSong', 'Noto Serif CJK SC', 'Source Han Serif SC', Georgia, serif;
-  --font-sans: -apple-system, 'PingFang SC', 'Hiragino Sans GB', 'Helvetica Neue', Arial, sans-serif;
+  /* 字体：标题与正文同走宋体系，界面与数字用无衬线/等宽。 */
+  --font-serif: 'Songti SC', 'STSong', 'Noto Serif CJK SC', 'Source Han Serif SC', 'Times New Roman', serif;
+  --font-sans: -apple-system, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue', Arial, sans-serif;
   --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 
   --text-xs: 12px;
@@ -73,54 +82,55 @@
   --space-6: 36px;
   --space-7: 56px;
 
-  --radius: 4px;
-  --measure: 40rem;
-  --page: 1120px;
+  --radius: 2px;
+  /* 正文栏收窄，留白更多 */
+  --measure: 34rem;
+  --page: 1080px;
 
   color-scheme: light;
 }
 
-/* 深色令牌。由 index.html 在首屏渲染前设置 data-theme，避免闪烁。 */
+/* 深色令牌：夜墨。由 index.html 在首屏渲染前设置 data-theme，避免闪烁。 */
 :root[data-theme='dark'] {
-  --paper: #151a1c;
-  --paper-deep: #1e2528;
-  --surface: #1b2124;
-  --ink: #e7e9e5;
-  --ink-2: #aab2b5;
-  --ink-3: #7f898d;
-  --hairline: #2d3538;
-  --pen: #8cc4b6;
-  --pen-ink: #b4ddd1;
-  --pen-soft: #213531;
-  --on-pen: #10201c;
-  --danger: #e8948a;
-  --on-danger: #1a0f0d;
-  --highlight: #5b4e1e;
-  --code-keyword: #e5a08f;
-  --code-number: #e0c46e;
-  --scrim: rgba(0, 0, 0, 0.55);
-  --shadow: rgba(0, 0, 0, 0.45);
-  --toast-bg: #e7e9e5;
-  --toast-fg: #151a1c;
-  --ok: #7fbfae;
-  --code-bg: #1b2023;
-  --code-bar: #262c30;
-  --code-border: #343c41;
+  --paper: #121211;
+  --paper-deep: #1a1a18;
+  --surface: #1b1b19;
+  --ink: #ece7dc;
+  --ink-2: #b4aea0;
+  --ink-3: #847e70;
+  --hairline: #2d2c28;
+  --pen: #d66a4e;
+  --pen-ink: #e5876c;
+  --pen-soft: #2e201a;
+  --seal-ink: #d66a4e;
+  --highlight: #3a3222;
+  --danger: #d66a4e;
+  --surface-pen: #2e201a;
+  --on-pen: #140d0a;
+  --on-danger: #140d0a;
+  --code-keyword: #e0a08c;
+  --code-number: #d8c07a;
+  --scrim: rgba(0, 0, 0, 0.6);
+  --shadow: rgba(0, 0, 0, 0.5);
+  --toast-bg: #ece7dc;
+  --toast-fg: #121211;
+  --ok: #8bb07f;
+  --code-bg: #1a1a18;
+  --code-bar: #222220;
+  --code-border: #30302c;
 
-  --row-hover: rgba(140, 196, 182, 0.07);
-  --row-active: rgba(140, 196, 182, 0.12);
-  --topbar-veil: rgba(21, 26, 28, 0.82);
-  --skeleton: #232b2e;
-  --skeleton-sheen: rgba(255, 255, 255, 0.06);
-  --lift-1: 0 1px 2px rgba(0, 0, 0, 0.3);
-  --lift-2: 0 2px 4px rgba(0, 0, 0, 0.3), 0 12px 28px -16px rgba(0, 0, 0, 0.6);
-  --lift-3: 0 24px 64px -24px rgba(0, 0, 0, 0.7);
+  --row-hover: rgba(236, 231, 220, 0.05);
+  --row-active: rgba(214, 106, 78, 0.14);
+  --topbar-veil: rgba(18, 18, 17, 0.78);
+  --skeleton: #222220;
+  --skeleton-sheen: rgba(255, 255, 255, 0.05);
+  --lift-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --lift-2: 0 2px 4px rgba(0, 0, 0, 0.4), 0 14px 32px -18px rgba(0, 0, 0, 0.65);
+  --lift-3: 0 24px 64px -24px rgba(0, 0, 0, 0.75);
 
-  --aurora-1: rgba(140, 196, 182, 0.13);
-  --aurora-2: rgba(91, 78, 30, 0.4);
-  --spot: rgba(140, 196, 182, 0.08);
-  --grid-line: rgba(140, 196, 182, 0.05);
-  --glow-warm: rgba(91, 78, 30, 0.55);
+  --wash: rgba(236, 231, 220, 0.045);
+  --wash-pen: rgba(214, 106, 78, 0.05);
+  --feibai: #3a3a34;
 
   color-scheme: dark;
 }
@@ -139,10 +149,10 @@ body,
 }
 
 body {
-  font-family: var(--font-sans);
+  font-family: var(--font-serif);
   font-size: var(--text-md);
-  line-height: 1.6;
-  color: var(--ink);
+  line-height: 1.75;
+  color: var(--ink-2);
   background: var(--paper);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -172,6 +182,7 @@ h1,
 h2,
 h3 {
   margin: 0;
+  font-family: var(--font-serif);
   font-weight: 600;
   line-height: 1.25;
 }
@@ -180,11 +191,174 @@ p {
   margin: 0;
 }
 
+/* ───────── 水墨通用件 ───────── */
+
+/* 顶部墨晕：极淡，挂在页面顶部，首屏加载时慢慢「洇开」。
+   贴在 body::before 上，整站共用一层，不随路由重建。 */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 42vh;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(70% 100% at 18% 0%, var(--wash) 0%, transparent 60%),
+    radial-gradient(55% 90% at 88% 0%, var(--wash-pen) 0%, transparent 58%);
+  opacity: 0;
+  transform: scale(1.04);
+  animation: inkWash var(--dur-wash) var(--ease-out) 120ms forwards;
+}
+
+@keyframes inkWash {
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* 飞白分隔线：一条带毛边的淡墨横线。用 mask 把纯色线啃出飞白的断口，
+   明暗主题通吃（颜色走 --feibai），默认整条描出；放进 .ink-rule 容器用。 */
+.ink-rule {
+  height: 10px;
+  border: 0;
+  margin: var(--space-6) 0;
+  background: var(--feibai);
+  -webkit-mask: var(--feibai-mask);
+  mask: var(--feibai-mask);
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  --feibai-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='600' height='10' viewBox='0 0 600 10'><path d='M2 5 C40 3 70 6 110 5 150 4 175 7 220 5 268 3 300 6 348 5 392 4 420 7 470 5 520 3 556 6 598 5' stroke='black' stroke-width='2.1' fill='none' stroke-linecap='round'/><path d='M60 5 h3 M150 5 h2 M300 5 h4 M440 5 h2 M520 5 h3' stroke='white' stroke-width='3' stroke-linecap='round'/></svg>");
+}
+
+/* 滚动描出：进入视口前路径未描，进入后从左到右「写」出来。
+   由 IntersectionObserver 加 .is-drawn 触发（见各视图脚本）。 */
+.ink-rule-draw {
+  position: relative;
+  height: 10px;
+  margin: var(--space-6) 0;
+}
+
+.ink-rule-draw svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.ink-rule-draw path {
+  stroke: var(--feibai);
+  stroke-width: 2.1;
+  fill: none;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 900ms var(--ease-out);
+}
+
+.ink-rule-draw.is-drawn path {
+  stroke-dashoffset: 0;
+}
+
+/* 朱印：盖章动效。初始偏上、略旋转、透明；盖下时缩回并轻微回弹。 */
+.seal {
+  display: inline-block;
+  line-height: 0;
+  color: var(--seal-ink);
+}
+
+.seal-stamp {
+  transform-origin: center;
+  animation: sealDown 520ms var(--ease-out) 320ms backwards;
+}
+
+@keyframes sealDown {
+  0% {
+    opacity: 0;
+    transform: translateY(-10px) rotate(-10deg) scale(1.22);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(0) rotate(-3deg) scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) rotate(-3deg) scale(1);
+  }
+}
+
+/* 页面切换：墨渗式淡入，不是普通 opacity。整页轻微上浮 + 渗开。 */
+.page-enter-active {
+  transition:
+    opacity var(--dur-3) var(--ease-out),
+    filter var(--dur-3) var(--ease-out),
+    transform var(--dur-3) var(--ease-out);
+}
+.page-leave-active {
+  transition:
+    opacity var(--dur-2) var(--ease-soft),
+    filter var(--dur-2) var(--ease-soft);
+}
+.page-enter-from {
+  opacity: 0;
+  filter: blur(3px);
+  transform: translateY(8px);
+}
+.page-leave-to {
+  opacity: 0;
+  filter: blur(2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+  .seal-stamp {
+    animation: none;
+  }
+  .ink-rule-draw path {
+    transition: none;
+    stroke-dashoffset: 0;
+  }
+  .page-enter-active,
+  .page-leave-active {
+    transition: opacity var(--dur-1) linear;
+  }
+  .page-enter-from,
+  .page-leave-to {
+    opacity: 0;
+    filter: none;
+    transform: none;
+  }
+}
+
+/* 应用内容压在墨晕之上 */
+.app {
+  position: relative;
+  z-index: 1;
+}
+
 /* ───────── 应用外壳 ───────── */
 .app {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+}
+
+/* 后台与工具页用无衬线，保持密集可读；公开页才是宋体水墨 */
+.page.library,
+.page.editor,
+.page.settings,
+.page.comments-admin,
+.page.audit,
+.page.accounts,
+.ask-drawer,
+.topbar,
+.toast,
+.quick-capture {
+  font-family: var(--font-sans);
 }
 
 .topbar {

@@ -21,6 +21,7 @@ import {
 } from '../api/notes'
 import { isLoggedIn } from '../api/auth'
 import CommentList from '../components/CommentList.vue'
+import SiteFoot from '../components/SiteFoot.vue'
 import ShareQuoteModal from '../components/ShareQuoteModal.vue'
 import { buildOutline, renderMarkdown, type OutlineItem } from '../lib/markdown'
 import { notify } from '../lib/feedback'
@@ -588,6 +589,8 @@ onBeforeUnmount(() => {
         <CommentList v-if="isPublicRoute && note" :slug="note.slug" @total="commentCount = $event" />
       </template>
     </section>
+
+    <SiteFoot v-if="isPublicRoute && note && !loading && !error" />
 
     <!-- 移动端悬浮目录按钮（大纲项 > 2 时出现） -->
     <button

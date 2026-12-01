@@ -17,7 +17,9 @@ export interface AskMessage {
   error?: string
 }
 
-export const examples = ['GFS_VL 的环境怎么配置？', 'Spring 事务是怎么管理的？', 'Docker 部署踩过哪些坑？']
+/* 示例问题要能被已发布文章答上，否则点一下就空手而归。
+   当前公开文章覆盖：高斯分布与噪声、点云体素化、对比学习、CLIP、知识蒸馏。 */
+export const examples = ['高斯噪声是怎么回事？', '点云体素化怎么做？', '知识蒸馏的核心思想是什么？']
 
 export const isOpen = ref(false)
 /** 输入框内容（组件 v-model 用） */

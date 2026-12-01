@@ -107,10 +107,14 @@ function signOut() {
 
       <nav v-if="signedIn" class="nav" aria-label="主导航">
         <RouterLink to="/notes">笔记</RouterLink>
-        <RouterLink to="/blog">博客</RouterLink>
+        <RouterLink to="/blog">文章</RouterLink>
+        <RouterLink to="/projects">项目</RouterLink>
+        <RouterLink to="/about">关于</RouterLink>
       </nav>
       <nav v-else class="nav" aria-label="主导航">
-        <RouterLink to="/blog">博客</RouterLink>
+        <RouterLink to="/blog">文章</RouterLink>
+        <RouterLink to="/projects">项目</RouterLink>
+        <RouterLink to="/about">关于</RouterLink>
       </nav>
 
       <div class="topbar-actions">
