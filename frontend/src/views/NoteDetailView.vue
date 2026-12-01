@@ -22,6 +22,7 @@ import {
 import { isLoggedIn } from '../api/auth'
 import CommentList from '../components/CommentList.vue'
 import SiteFoot from '../components/SiteFoot.vue'
+import SealMark from '../components/SealMark.vue'
 import ShareQuoteModal from '../components/ShareQuoteModal.vue'
 import { buildOutline, renderMarkdown, type OutlineItem } from '../lib/markdown'
 import { notify } from '../lib/feedback'
@@ -396,7 +397,10 @@ onBeforeUnmount(() => {
               {{ folder || '根目录' }}
             </template>
           </p>
-          <h1 class="reader-title">{{ note.title }}</h1>
+          <div class="reader-title-row">
+            <h1 class="reader-title">{{ note.title }}</h1>
+            <SealMark v-if="isPublicRoute" class="reader-seal" :size="34" />
+          </div>
           <div class="reader-meta">
             <template v-if="isPublicRoute">
               <span>{{ publishedDate || date }}</span>
@@ -775,11 +779,24 @@ onBeforeUnmount(() => {
   text-decoration: underline;
 }
 
+.reader-title-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
 .reader-title {
   font-family: var(--font-serif);
   font-size: var(--text-h1);
   line-height: 1.3;
   letter-spacing: 0.005em;
+}
+
+/* 文章标题旁的小印：比首屏小一号，印章不抢标题 */
+.reader-seal {
+  flex: none;
+  margin-top: 0.5em;
+  opacity: 0.9;
 }
 
 .reader-meta {

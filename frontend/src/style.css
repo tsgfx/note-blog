@@ -153,9 +153,22 @@ body {
   font-size: var(--text-md);
   line-height: 1.75;
   color: var(--ink-2);
-  background: var(--paper);
+  background-color: var(--paper);
+  /* 宣纸纤维：极细的经纬感 + 一点点不均匀，避免大面积纯色发"片" */
+  background-image:
+    repeating-linear-gradient(0deg, rgba(120, 108, 84, 0.014) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(90deg, rgba(120, 108, 84, 0.012) 0 1px, transparent 1px 5px),
+    radial-gradient(120% 90% at 50% -10%, rgba(255, 255, 255, 0.55), transparent 62%);
+  background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+}
+
+:root[data-theme='dark'] body {
+  background-image:
+    repeating-linear-gradient(0deg, rgba(210, 200, 176, 0.012) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(90deg, rgba(210, 200, 176, 0.01) 0 1px, transparent 1px 5px),
+    radial-gradient(120% 90% at 50% -10%, rgba(255, 255, 255, 0.03), transparent 62%);
 }
 
 ::selection {
@@ -553,6 +566,37 @@ body::before {
   overflow-wrap: anywhere;
 }
 
+/* 首字下沉：起笔立一个墨字，带一点朱（像钤印前的一捺） */
+.prose > p:first-of-type::first-letter {
+  float: left;
+  margin: 0.08em 0.12em 0 0;
+  font-size: 3.1em;
+  line-height: 0.92;
+  font-weight: 600;
+  color: var(--ink);
+  text-shadow: 2px 3px 0 var(--wash-pen);
+}
+
+/* 小节标题：左侧一道短竖墨（笔锋起笔）。正文里 h1/h2 都可能是分节 */
+.prose h1,
+.prose h2 {
+  position: relative;
+  padding-left: 0.9em;
+}
+
+.prose h1::before,
+.prose h2::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.28em;
+  bottom: 0.3em;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--pen);
+  opacity: 0.75;
+}
+
 .prose h1,
 .prose h2,
 .prose h3,
@@ -569,7 +613,7 @@ body::before {
 .prose h2 {
   font-size: 22px;
   padding-bottom: 0.3em;
-  border-bottom: 1px solid var(--hairline);
+  border-bottom: 0;
 }
 .prose h3 {
   font-size: 19px;
@@ -631,9 +675,12 @@ body::before {
 }
 
 .prose blockquote {
-  padding: 0.2em 0 0.2em 1em;
-  border-left: 2px solid var(--pen);
+  margin: 1.6em 0;
+  padding: 0.9em 1.2em;
+  border-left: 2px solid var(--hairline);
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
   color: var(--ink-2);
+  border-radius: 0 2px 2px 0;
 }
 
 .prose code {

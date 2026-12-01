@@ -12,6 +12,7 @@ import {
 } from '../api/notes'
 import { isLoggedIn } from '../api/auth'
 import { plainText } from '../lib/seo'
+import SealMark from '../components/SealMark.vue'
 import LoadingRows from '../components/LoadingRows.vue'
 import SiteFoot from '../components/SiteFoot.vue'
 
@@ -223,7 +224,10 @@ onMounted(() => {
   <section class="page blog" :class="{ 'is-refreshing': refreshing }">
     <header class="page-head">
       <div>
-        <h1 class="page-title">文章</h1>
+        <div class="title-row">
+          <h1 class="page-title">文章</h1>
+          <SealMark class="title-seal" :size="34" stamp />
+        </div>
         <p class="page-note">
           学习和项目中整理过的笔记，公开的部分在这里。<span v-if="totalElements">共 {{ totalElements }} 篇。</span>
         </p>
@@ -417,6 +421,17 @@ onMounted(() => {
 </template>
 
 <style scoped>
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.title-seal {
+  flex: none;
+  margin-bottom: 4px;
+}
+
 .head-actions {
   display: flex;
   align-items: center;
@@ -426,19 +441,15 @@ onMounted(() => {
 
 .sort-tabs {
   display: inline-flex;
-  padding: 2px;
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius);
-  background: var(--surface);
-  gap: 2px;
+  gap: var(--space-4);
 }
 
 .sort-tab {
+  position: relative;
   border: none;
   background: transparent;
-  padding: 3px 9px;
-  border-radius: calc(var(--radius) - 2px);
-  font-size: var(--text-xs);
+  padding: 2px 0;
+  font-size: var(--text-sm);
   color: var(--ink-3);
   cursor: pointer;
   transition:
@@ -450,11 +461,26 @@ onMounted(() => {
   color: var(--ink);
 }
 
+.sort-tab::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: 1.5px;
+  background: var(--pen);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--dur-2) var(--ease-out);
+}
+
 .sort-tab.is-active {
-  background: var(--paper);
   color: var(--pen);
   font-weight: 500;
-  box-shadow: var(--lift-1);
+}
+
+.sort-tab.is-active::after {
+  transform: scaleX(1);
 }
 
 .recommend-sparkle {
@@ -508,10 +534,11 @@ onMounted(() => {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 10px;
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius);
-  background: var(--surface);
+  padding: 4px 0;
+  border: 0;
+  border-bottom: 1px solid var(--hairline);
+  border-radius: 0;
+  background: transparent;
   color: var(--ink-2);
   transition:
     border-color var(--dur-1) var(--ease-soft),
@@ -519,8 +546,8 @@ onMounted(() => {
 }
 
 .search-box:focus-within {
-  border-color: var(--pen);
-  box-shadow: 0 0 0 2px var(--pen-soft);
+  border-bottom-color: var(--pen);
+  box-shadow: none;
 }
 
 .search-icon {
@@ -588,9 +615,9 @@ onMounted(() => {
   display: inline-flex;
   align-items: baseline;
   gap: 4px;
-  padding: 2px 9px;
-  border: 1px solid var(--hairline);
-  border-radius: 999px;
+  padding: 2px 0;
+  border: 0;
+  border-radius: 0;
   background: transparent;
   color: var(--ink-2);
   font-family: inherit;
@@ -605,8 +632,7 @@ onMounted(() => {
 .cloud-tag:hover,
 .cloud-tag.is-active {
   color: var(--pen);
-  border-color: var(--pen);
-  background: var(--pen-soft);
+  background: transparent;
 }
 
 .cloud-count {
@@ -670,12 +696,12 @@ onMounted(() => {
 .feed {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 5px 10px;
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius);
+  gap: 5px;
+  padding: 2px 0;
+  border: 0;
+  border-radius: 0;
   font-size: var(--text-sm);
-  color: var(--ink-2);
+  color: var(--ink-3);
   white-space: nowrap;
   transition:
     color var(--dur-1) var(--ease-soft),
@@ -685,8 +711,6 @@ onMounted(() => {
 
 .feed:hover {
   color: var(--pen);
-  border-color: var(--pen);
-  background: var(--row-hover);
   text-decoration: none;
 }
 
@@ -867,11 +891,11 @@ onMounted(() => {
   cursor: pointer;
   border: none;
   font-family: inherit;
-  padding: 1px 7px;
-  border-radius: 10px;
-  background: var(--paper-deep);
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: var(--text-xs);
   letter-spacing: 0.01em;
   transition:
     background-color var(--dur-1),
@@ -880,7 +904,7 @@ onMounted(() => {
 
 .post-tag:hover,
 .post-tag.is-active {
-  background: var(--pen-soft);
+  background: transparent;
   color: var(--pen);
 }
 
