@@ -52,6 +52,9 @@ const selectedQuoteText = ref('')
 const quoteBtnPos = ref<{ x: number; y: number } | null>(null)
 
 const isPublicRoute = computed(() => route.name === 'blog-detail')
+
+/** 文章页单栏：公开文章不显示右侧大纲，只有后台笔记视图才保留 */
+const showOutline = computed(() => !isPublicRoute.value && outline.value.length > 2)
 const canEdit = computed(() => !isPublicRoute.value && isLoggedIn())
 const html = computed(() => (note.value ? renderMarkdown(note.value.contentMd) : ''))
 const folder = computed(() => {
@@ -358,7 +361,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="reading">
+  <div class="reading" :class="{ 'is-public': isPublicRoute }">
     <div v-if="!loading && note" class="progress" aria-hidden="true">
       <span class="progress-fill" :style="{ transform: `scaleX(${progress / 100})` }" />
     </div>
@@ -500,10 +503,10 @@ onBeforeUnmount(() => {
           </button>
         </div>
 
-        <div class="reader-body" :class="{ 'has-outline': outline.length > 2 }">
+        <div class="reader-body" :class="{ 'has-outline': showOutline }">
           <article ref="article" class="prose" v-html="html" @click="onArticleClick" />
 
-          <nav v-if="outline.length > 2" class="outline" aria-label="文章大纲">
+          <nav v-if="showOutline" class="outline" aria-label="文章大纲">
             <p class="outline-title">大纲</p>
             <button
               v-for="item in outline"
@@ -597,13 +600,7 @@ onBeforeUnmount(() => {
     <SiteFoot v-if="isPublicRoute && note && !loading && !error" />
 
     <!-- 移动端悬浮目录按钮（大纲项 > 2 时出现） -->
-    <button
-      v-if="outline.length > 2"
-      class="mobile-toc-btn"
-      type="button"
-      aria-label="文章目录"
-      @click="showMobileToc = true"
-    >
+    <button v-if="showOutline" class="mobile-toc-btn" type="button" aria-label="文章目录" @click="showMobileToc = true">
       <svg viewBox="0 0 24 24" aria-hidden="true" class="mobile-toc-icon">
         <path d="M4 6h16M4 12h10M4 18h14" />
       </svg>
@@ -701,6 +698,16 @@ onBeforeUnmount(() => {
 
 .reader {
   max-width: 1040px;
+}
+
+/* 公开文章单栏：正文居中，不再给右侧大纲留列 */
+.reading.is-public .reader {
+  max-width: calc(var(--measure) + 3rem);
+  margin-inline: auto;
+}
+
+.reading.is-public .reader-head {
+  margin-inline: auto;
 }
 
 .reader-head {
