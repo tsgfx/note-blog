@@ -482,6 +482,12 @@ onBeforeUnmount(() => {
               {{ note.status === 'PUBLISHED' ? '下线' : '发布' }}
             </button>
           </div>
+          <!-- 公开页：只有登录的作者能看到「编辑」，读者看不到；其余管理动作仍留在管理视图 -->
+          <div v-else-if="isPublicRoute && isLoggedIn()" class="reader-actions">
+            <RouterLink class="btn btn-ghost btn-sm" :to="{ name: 'editor', params: { slug: note.slug } }"
+              >编辑</RouterLink
+            >
+          </div>
 
           <div v-if="isPublicRoute && seriesName" class="series-callout">
             <span class="series-badge">专栏连载</span>
