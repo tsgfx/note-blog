@@ -152,9 +152,9 @@ onMounted(() => load(0))
 
 <style scoped>
 .comments {
-  margin-top: var(--space-8);
+  margin-top: var(--space-7);
   padding-top: var(--space-6);
-  border-top: 1px solid var(--rule);
+  border-top: 1px solid var(--hairline);
 }
 
 .comments-head {
@@ -171,7 +171,7 @@ onMounted(() => load(0))
   margin-left: var(--space-2);
   font-size: 0.85rem;
   font-weight: 400;
-  color: var(--ink-faint);
+  color: var(--ink-3);
 }
 
 .comment-form {
@@ -186,15 +186,19 @@ onMounted(() => load(0))
   line-height: 1.7;
   color: var(--ink);
   background: var(--paper);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-2);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
   resize: vertical;
   transition: border-color var(--dur-1) var(--ease-soft);
 }
 
 .comment-input:focus {
-  outline: none;
-  border-color: var(--pen-soft);
+  border-color: var(--pen);
+}
+
+.comment-input:focus-visible {
+  outline: 2px solid var(--pen);
+  outline-offset: 2px;
 }
 
 /* 蜜罐：挪出视口而不是 display:none —— 有些爬虫会跳过 display:none 的字段 */
@@ -217,7 +221,7 @@ onMounted(() => load(0))
 .form-hint,
 .char-count {
   font-size: 0.82rem;
-  color: var(--ink-faint);
+  color: var(--ink-3);
 }
 
 .char-count {
@@ -239,13 +243,13 @@ onMounted(() => load(0))
 .comments-note {
   padding: var(--space-4) 0;
   font-size: 0.9rem;
-  color: var(--ink-faint);
+  color: var(--ink-3);
 }
 
 .comment-replies {
   margin-top: var(--space-3);
   padding-left: var(--space-4);
-  border-left: 2px solid var(--rule);
+  border-left: 2px solid var(--hairline);
   list-style: none;
   display: flex;
   flex-direction: column;
@@ -258,6 +262,8 @@ onMounted(() => load(0))
 }
 
 .comment-list {
+  margin: 0;
+  padding: 0;
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
@@ -266,7 +272,7 @@ onMounted(() => load(0))
 
 .comment-item {
   padding-bottom: var(--space-4);
-  border-bottom: 1px solid var(--rule-faint, var(--rule));
+  border-bottom: 1px solid var(--hairline);
 }
 
 .comment-item:last-child {
@@ -288,13 +294,13 @@ onMounted(() => load(0))
 
 .comment-time {
   font-size: 0.78rem;
-  color: var(--ink-faint);
+  color: var(--ink-3);
 }
 
 .comment-body {
   font-size: 0.94rem;
   line-height: 1.75;
-  color: var(--ink-soft);
+  color: var(--ink-2);
   white-space: pre-wrap;
   word-break: break-word;
 }
@@ -309,7 +315,7 @@ onMounted(() => load(0))
 
 .pager-note {
   font-size: 0.82rem;
-  color: var(--ink-faint);
+  color: var(--ink-3);
 }
 
 .sr-only {

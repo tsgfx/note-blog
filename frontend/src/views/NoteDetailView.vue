@@ -597,7 +597,7 @@ onBeforeUnmount(() => {
       </template>
     </section>
 
-    <SiteFoot v-if="isPublicRoute && note && !loading && !error" />
+    <SiteFoot v-if="isPublicRoute && note && !loading && !error" class="article-footer" />
 
     <!-- 移动端悬浮目录按钮（大纲项 > 2 时出现） -->
     <button v-if="showOutline" class="mobile-toc-btn" type="button" aria-label="文章目录" @click="showMobileToc = true">
@@ -702,19 +702,40 @@ onBeforeUnmount(() => {
 
 /* 公开文章单栏：正文居中并放宽到约 46rem（每行 42–44 个汉字），
    比全局阅读栏宽一点，长文不再显得挤 */
+.reading.is-public {
+  --article-measure: 46rem;
+}
+
 .reading.is-public .reader {
-  max-width: 50rem;
+  max-width: calc(var(--article-measure) + 3rem);
   margin-inline: auto;
 }
 
-.reading.is-public .reader-head {
-  max-width: 46rem;
+.reading.is-public .reader-head,
+.reading.is-public .prose,
+.reading.is-public .adjacent-nav,
+.reading.is-public .related,
+.reading.is-public .backlinks-section,
+.reading.is-public :deep(.comments) {
+  max-width: var(--article-measure);
   margin-inline: auto;
 }
 
-.reading.is-public .prose {
-  max-width: 46rem;
-  margin-inline: auto;
+.reading.is-public .prose :deep(table) {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.reading.is-public .article-footer {
+  max-width: calc(var(--article-measure) + 3rem);
+  padding-inline: var(--space-5);
+}
+
+@media (max-width: 760px) {
+  .reading.is-public .article-footer {
+    padding-inline: var(--space-4);
+  }
 }
 
 .reader-head {
@@ -800,6 +821,8 @@ onBeforeUnmount(() => {
 }
 
 .reader-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-family: var(--font-serif);
   font-size: var(--text-h1);
   line-height: 1.3;
@@ -1080,7 +1103,7 @@ onBeforeUnmount(() => {
 
 .related-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
   gap: var(--space-3);
 }
 
@@ -1103,6 +1126,52 @@ onBeforeUnmount(() => {
   border-color: var(--pen);
   transform: translateY(-2px);
   box-shadow: var(--lift-2);
+}
+
+/* 公开文章延续正文的纸墨排版，以细线组织推荐，而非悬浮卡片。 */
+.reading.is-public .related-title,
+.reading.is-public .backlinks-title {
+  font-family: var(--font-serif);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+  margin-bottom: var(--space-4);
+}
+
+.reading.is-public .related-card,
+.reading.is-public .backlink-card {
+  min-width: 0;
+  padding: var(--space-3) 0;
+  border: 0;
+  border-top: 1px solid var(--hairline);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.reading.is-public .related-card:hover,
+.reading.is-public .backlink-card:hover {
+  transform: none;
+  box-shadow: none;
+}
+
+.reading.is-public .related-card:hover .related-name,
+.reading.is-public .backlink-card:hover .backlink-name {
+  color: var(--pen);
+}
+
+.reading.is-public .related-name,
+.reading.is-public .backlink-name {
+  overflow-wrap: anywhere;
+  font-size: 16px;
+}
+
+.reading.is-public .related-summary,
+.reading.is-public .backlink-snippet {
+  color: var(--ink-2);
+  font-size: 13px;
+  opacity: 1;
 }
 
 .related-card-head {
@@ -1400,7 +1469,7 @@ onBeforeUnmount(() => {
 
 .backlinks-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
   gap: var(--space-3);
 }
 

@@ -412,6 +412,24 @@ function signOut() {
   .topbar-write {
     display: none;
   }
+
+  .app .topbar {
+    padding-inline: 8px;
+    gap: 6px;
+  }
+
+  .nav,
+  .topbar-actions {
+    gap: 6px;
+  }
+
+  .mark-glyph {
+    display: none;
+  }
+
+  .btn-ask-trigger {
+    padding-inline: 7px;
+  }
 }
 
 @media (max-width: 760px) {
