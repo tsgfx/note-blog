@@ -90,12 +90,12 @@ md.renderer.rules.fence = (tokens, index) => {
   }
 
   return [
-    '<figure class="code-window">',
+    '<figure class="code-window is-wrapped">',
     '<div class="code-bar">',
     '<span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>',
     titleHtml,
     '<div class="code-actions">',
-    '<button class="code-wrap" type="button" aria-label="代码自动换行" aria-pressed="false" title="长行是否折行显示">换行</button>',
+    '<button class="code-wrap" type="button" aria-label="代码自动换行" aria-pressed="true" title="长行是否折行显示">换行</button>',
     '<button class="code-copy" type="button" aria-label="复制代码">复制</button>',
     '</div>',
     '</div>',
