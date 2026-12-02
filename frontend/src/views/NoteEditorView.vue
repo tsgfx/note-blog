@@ -46,7 +46,8 @@ watch(mode, (value) => {
     editor.value?.commands.setContent(contentMd.value, false)
     void nextTick(() => editor.value?.commands.focus('end'))
   } else {
-    flushMarkdown()
+    // 模式已切换，但此时富文本仍持有刚才的最新内容。
+    flushMarkdown(true)
   }
 })
 
@@ -142,9 +143,9 @@ function scheduleMarkdownSync() {
   }, 300)
 }
 
-function flushMarkdown() {
+function flushMarkdown(fromRich = false) {
   window.clearTimeout(syncTimer)
-  if (editor.value) contentMd.value = getMarkdown()
+  if (editor.value && (mode.value === 'rich' || fromRich)) contentMd.value = getMarkdown()
 }
 
 function createEditor() {
