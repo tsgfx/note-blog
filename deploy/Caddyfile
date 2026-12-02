@@ -14,6 +14,13 @@
 	# 这里加 servers { protocols h1 h2 } 并把 443/udp 的端口映射删掉。
 }
 
+# www 子域统一跳裸域：同一内容两个 URL 会分散收录权重，
+# 且没有 canonical 标签兜底，跳转是唯一的收敛手段。
+# Caddy 会为 www.{$DOMAIN} 自动申请证书，前提是 www 的解析也指向本机。
+www.{$DOMAIN} {
+	redir https://{$DOMAIN}{uri} permanent
+}
+
 {$DOMAIN} {
 	encode zstd gzip
 

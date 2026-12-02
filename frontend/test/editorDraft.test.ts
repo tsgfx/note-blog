@@ -15,28 +15,59 @@ function installLocalStorage() {
   return data
 }
 
+const base = { title: 'T', summary: '', tagsText: 'a, b', contentMd: '# T' }
+
 test('editor draft round-trips through the canonical storage owner', () => {
   installLocalStorage()
-  const at = writeEditorDraft({ id: editorDraftId(''), title: 'T', summary: '', tagsText: 'a, b', contentMd: '# T' })
+  const at = writeEditorDraft({ id: editorDraftId(''), ...base })
   assert.ok(at)
 
-  const draft = loadEditorDraft()
+  const draft = loadEditorDraft('new')
   assert.equal(draft?.id, 'new')
   assert.equal(draft?.title, 'T')
   assert.equal(draft?.tagsText, 'a, b')
   assert.equal(draft?.at, at)
 
-  clearEditorDraft()
-  assert.equal(loadEditorDraft(), null)
+  clearEditorDraft('new')
+  assert.equal(loadEditorDraft('new'), null)
+})
+
+test('drafts for different notes do not overwrite each other', () => {
+  installLocalStorage()
+  writeEditorDraft({ id: 'note-a', ...base, title: 'A' })
+  writeEditorDraft({ id: 'note-b', ...base, title: 'B' })
+
+  assert.equal(loadEditorDraft('note-a')?.title, 'A')
+  assert.equal(loadEditorDraft('note-b')?.title, 'B')
+
+  clearEditorDraft('note-a')
+  assert.equal(loadEditorDraft('note-a'), null)
+  assert.equal(loadEditorDraft('note-b')?.title, 'B')
 })
 
 test('damaged draft data is treated as absent', () => {
   const data = installLocalStorage()
-  data.set('note-editor-draft-v1', '{broken')
-  assert.equal(loadEditorDraft(), null)
+  data.set('note-editor-draft-v2:new', '{broken')
+  assert.equal(loadEditorDraft('new'), null)
 
-  data.set('note-editor-draft-v1', JSON.stringify({ id: 'new', title: 'T' }))
-  assert.equal(loadEditorDraft(), null)
+  data.set('note-editor-draft-v2:new', JSON.stringify({ id: 'new', title: 'T' }))
+  assert.equal(loadEditorDraft('new'), null)
+})
+
+test('legacy v1 draft migrates only for the matching note', () => {
+  const data = installLocalStorage()
+  const legacy = { id: 'note-a', ...base, at: '2026-01-01T00:00:00.000Z' }
+  data.set('note-editor-draft-v1', JSON.stringify(legacy))
+
+  // id 对不上：直接丢弃旧草稿，不能冒充当前笔记的草稿
+  assert.equal(loadEditorDraft('note-b'), null)
+  assert.equal(data.has('note-editor-draft-v1'), false)
+
+  data.set('note-editor-draft-v1', JSON.stringify(legacy))
+  const migrated = loadEditorDraft('note-a')
+  assert.equal(migrated?.title, 'T')
+  assert.equal(data.has('note-editor-draft-v1'), false)
+  assert.ok(data.has('note-editor-draft-v2:note-a'))
 })
 
 test('editor draft key has one owner', async () => {
@@ -48,7 +79,7 @@ test('editor draft key has one owner', async () => {
       const path = join(dir, entry)
       if (statSync(path).isDirectory()) walk(path)
       else if (/\.(ts|vue)$/.test(path) && !path.endsWith('lib/editorDraft.ts')) {
-        if (readFileSync(path, 'utf8').includes('note-editor-draft-v1')) offenders.push(path)
+        if (readFileSync(path, 'utf8').includes('note-editor-draft-v')) offenders.push(path)
       }
     }
   }

@@ -110,20 +110,23 @@ if [ -z "$SERVICES" ]; then
   exit 0
 fi
 
-# 版本号只跟着 backend 走：没重建 backend 却改版本号，会让 /api/health 说谎
-if printf '%s' "$SERVICES" | grep -qw backend; then
-  SHORT=$(git rev-parse --short HEAD)
-  if grep -q '^APP_VERSION=' .env; then
-    sed -i "s|^APP_VERSION=.*|APP_VERSION=${SHORT}|" .env
-  else
-    printf 'APP_VERSION=%s\n' "$SHORT" >>.env
-  fi
-  ok "APP_VERSION → ${SHORT}"
+# 版本号必须每次发版都更新，不能只在重建 backend 时更新：
+# docker compose up 会连带重建 depends_on 链上的 backend（即使只发前端），
+# 若此时 .env 里是旧版本号，/api/health 会永远停留在上一次后端发版的 commit，
+# 排障时无法确认线上到底跑着哪版。反正容器每次发版都会变，版本号跟着 HEAD 走才对。
+SHORT=$(git rev-parse --short HEAD)
+if grep -q '^APP_VERSION=' .env; then
+  sed -i "s|^APP_VERSION=.*|APP_VERSION=${SHORT}|" .env
+else
+  printf 'APP_VERSION=%s\n' "$SHORT" >>.env
 fi
+ok "APP_VERSION → ${SHORT}"
 
 info "重建：${SERVICES}（首次构建可能要几分钟）"
+# --no-deps：只重建目标服务本身。否则发前端会把 depends_on 链上的
+# backend 连带重建，造成几秒不必要的服务中断（2026-12-02 实测发生）。
 # shellcheck disable=SC2086
-docker compose -f "$COMPOSE" up -d --build $SERVICES
+docker compose -f "$COMPOSE" up -d --build --no-deps $SERVICES
 
 info "等待服务就绪"
 # 域名上线后 Caddy 会把 80 上的请求 308 跳到 https，直接 curl http://127.0.0.1/api/health

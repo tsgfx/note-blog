@@ -17,6 +17,16 @@ function setMeta(selector: string, attr: 'name' | 'property', key: string, value
   el.setAttribute('content', value)
 }
 
+function setLink(rel: string, href: string) {
+  let el = document.head.querySelector<HTMLLinkElement>(`link[rel="${rel}"]`)
+  if (!el) {
+    el = document.createElement('link')
+    el.setAttribute('rel', rel)
+    document.head.appendChild(el)
+  }
+  el.setAttribute('href', href)
+}
+
 /** 正文转纯文本，用于没有摘要时兜底生成 description */
 export function plainText(markdown: string, limit = 120): string {
   const text = markdown
@@ -38,6 +48,9 @@ export function plainText(markdown: string, limit = 120): string {
 
 export function applyArticleSeo(title: string, description: string) {
   document.title = `${title} · ${SITE}`
+  // canonical 跟随当前路由：www 与裸域同时可访问时，
+  // 执行 JS 的爬虫靠它把权重收敛到裸域（Caddy 的 www 301 是第一道）
+  setLink('canonical', window.location.origin.replace(/^https:\/\/www\./, 'https://') + window.location.pathname)
   const desc = description.trim()
   if (!desc) return
   setMeta('meta[name="description"]', 'name', 'description', desc)

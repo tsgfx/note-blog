@@ -199,12 +199,12 @@ function writeDraft() {
 }
 
 function clearDraft() {
-  clearEditorDraft()
+  clearEditorDraft(editorDraftId(slug.value))
   draftSavedAt.value = ''
 }
 
 async function restoreDraftIfAny() {
-  const draft = loadEditorDraft()
+  const draft = loadEditorDraft(editorDraftId(slug.value))
   if (!draft || draft.id !== editorDraftId(slug.value)) return
   const current = JSON.stringify([title.value, summary.value, tagsText.value, contentMd.value])
   const kept = JSON.stringify([draft.title, draft.summary, draft.tagsText, draft.contentMd])
