@@ -706,10 +706,10 @@ onBeforeUnmount(() => {
   max-width: 1040px;
 }
 
-/* 公开文章单栏：正文居中并放宽到约 46rem（每行 42–44 个汉字），
-   比全局阅读栏宽一点，长文不再显得挤 */
-.reading.is-public {
-  --article-measure: 46rem;
+/* 文章内容保持居中，宽屏为长文和代码留出更充裕的阅读空间。 */
+.reading {
+  --measure: 56rem;
+  --article-measure: var(--measure);
 }
 
 .reading.is-public .reader {
@@ -913,9 +913,13 @@ onBeforeUnmount(() => {
 
 .reader-body.has-outline {
   display: grid;
-  grid-template-columns: minmax(0, var(--measure)) 180px;
-  gap: var(--space-7);
+  grid-template-columns: minmax(0, 1fr) 0;
   align-items: start;
+}
+
+.reader-body.has-outline .outline {
+  width: 180px;
+  margin-left: var(--space-7);
 }
 
 .prose {
@@ -1076,7 +1080,7 @@ onBeforeUnmount(() => {
   transform: scale(0.96);
 }
 
-@media (max-width: 960px) {
+@media (max-width: 1320px) {
   .reader-body.has-outline {
     display: block;
   }
@@ -1316,7 +1320,7 @@ onBeforeUnmount(() => {
   display: none;
 }
 
-@media (max-width: 960px) {
+@media (max-width: 1320px) {
   .mobile-toc-btn {
     position: fixed;
     left: var(--space-4);
