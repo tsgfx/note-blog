@@ -11,4 +11,7 @@
     dark = stored ? stored === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches
   } catch (e) {}
   document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+  // 地址栏颜色跟着首屏主题走，否则深色页面顶上是浅色的一条
+  var color = document.querySelector('meta[name="theme-color"]')
+  if (color) color.setAttribute('content', dark ? '#121211' : '#f6f3ec')
 })()

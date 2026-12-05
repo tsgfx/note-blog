@@ -10,10 +10,19 @@
       content="郭瑞超的个人站点：计算机技术硕士在读，研究方向三维视觉（点云与场景的分割、重建、编辑），做过大模型工程化与 C++ 高并发后端。这里有我的技术笔记与博客。"
     />
     <meta name="author" content="郭瑞超" />
+    <!-- 移动端地址栏跟随主题；theme-init.js 会在首屏前按实际主题改写 -->
+    <meta name="theme-color" content="#f6f3ec" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="一隅笔记" />
     <meta property="og:title" content="一隅笔记" />
     <meta property="og:description" content="个人笔记系统与技术博客：三维视觉研究笔记、大模型工程化实践。" />
+    <!-- 分享卡片：默认 1200×630 站点卡片；文章页由预渲染 HTML 覆盖标题与描述 -->
+    <meta property="og:image" content="https://tsgfx.top/og-default.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="一隅笔记：三维视觉研究笔记 · 大模型工程化实践" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://tsgfx.top/og-default.jpg" />
     <link rel="alternate" type="application/rss+xml" title="一隅笔记" href="/rss.xml" />
     <!-- 主题要在首屏绘制前定下来，所以同步加载（不加 defer），见 public/theme-init.js。
          独立成文件是为了让 CSP 可以关掉 script-src 的 'unsafe-inline'。 -->

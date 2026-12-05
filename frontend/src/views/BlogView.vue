@@ -72,15 +72,15 @@ const groups = computed(() => {
   return [...map.entries()].map(([year, items]) => ({ year, items }))
 })
 
-function switchSort(sort: 'recent' | 'views' | 'recommended') {
-  if (currentSort.value === sort) return
-  router.push({
+/** 排序切换用真实链接：可右键新开、可分享，爬虫也能顺着抓列表页。 */
+function sortLink(sort?: 'views' | 'recommended') {
+  return {
     query: {
       ...route.query,
-      sort: sort === 'recent' ? undefined : sort,
+      sort,
       page: undefined,
     },
-  })
+  }
 }
 
 const HTML_ESCAPE: Record<string, string> = {
@@ -234,38 +234,32 @@ onMounted(() => {
       </div>
 
       <div class="head-actions">
-        <div class="sort-tabs" role="tablist" aria-label="文章排序">
-          <button
-            type="button"
-            role="tab"
+        <nav class="sort-tabs" aria-label="文章排序">
+          <RouterLink
             class="sort-tab"
             :class="{ 'is-active': currentSort === 'recent' }"
-            :aria-selected="currentSort === 'recent'"
-            @click="switchSort('recent')"
+            :aria-current="currentSort === 'recent' ? 'page' : undefined"
+            :to="sortLink()"
           >
             最新
-          </button>
-          <button
-            type="button"
-            role="tab"
+          </RouterLink>
+          <RouterLink
             class="sort-tab"
             :class="{ 'is-active': currentSort === 'views' }"
-            :aria-selected="currentSort === 'views'"
-            @click="switchSort('views')"
+            :aria-current="currentSort === 'views' ? 'page' : undefined"
+            :to="sortLink('views')"
           >
             热门
-          </button>
-          <button
-            type="button"
-            role="tab"
+          </RouterLink>
+          <RouterLink
             class="sort-tab"
             :class="{ 'is-active': currentSort === 'recommended' }"
-            :aria-selected="currentSort === 'recommended'"
-            @click="switchSort('recommended')"
+            :aria-current="currentSort === 'recommended' ? 'page' : undefined"
+            :to="sortLink('recommended')"
           >
             <span class="recommend-sparkle" aria-hidden="true">✦</span> 推荐
-          </button>
-        </div>
+          </RouterLink>
+        </nav>
 
         <form class="search-box" @submit.prevent="applySearch">
           <svg viewBox="0 0 24 24" aria-hidden="true" class="search-icon">
@@ -451,6 +445,7 @@ onMounted(() => {
   padding: 2px 0;
   font-size: var(--text-sm);
   color: var(--ink-3);
+  text-decoration: none;
   cursor: pointer;
   transition:
     background-color var(--dur-1) var(--ease-soft),
@@ -459,6 +454,7 @@ onMounted(() => {
 
 .sort-tab:hover {
   color: var(--ink);
+  text-decoration: none;
 }
 
 .sort-tab::after {
@@ -516,7 +512,7 @@ onMounted(() => {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--pen);
   background: var(--pen-soft, rgba(46, 117, 182, 0.08));
   padding: 1px 6px;
@@ -636,7 +632,7 @@ onMounted(() => {
 }
 
 .cloud-count {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--ink-3);
   font-variant-numeric: tabular-nums;
 }
@@ -799,7 +795,7 @@ onMounted(() => {
 }
 
 .post-views {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-3);
   font-variant-numeric: tabular-nums;
   opacity: 0.85;
@@ -869,7 +865,7 @@ onMounted(() => {
   border-radius: 3px;
   background: var(--paper-deep);
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: 12px;
   vertical-align: 1px;
 }
 
@@ -952,7 +948,16 @@ onMounted(() => {
     font-size: 26px;
   }
 
-  /* 手机上把搜索框撑满一行：90px 只能看到两三个字，输完就看不到自己打了什么 */
+  /* 手机上把搜索框撑满一行：90px 只能看到两三个字，输完就看不到自己打了什么。
+     注意 flex 的输入框要真的撑开，还得让外层 .search-box 占满整行 */
+  .head-actions {
+    width: 100%;
+  }
+
+  .search-box {
+    flex: 1 1 100%;
+  }
+
   .search-input {
     flex: 1;
     min-width: 0;

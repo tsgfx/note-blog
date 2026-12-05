@@ -263,11 +263,14 @@ public class SeoPageRenderer {
         html.append("<title>").append(esc(title)).append("</title>\n");
         html.append("<meta name=\"description\" content=\"").append(esc(description)).append("\">\n");
         html.append("<meta name=\"robots\" content=\"").append(esc(robots)).append("\">\n");
+        // 爬虫页面是纸色主题；与前端 theme-color 对齐，移动端地址栏不跳色
+        html.append("<meta name=\"theme-color\" content=\"#f6f3ec\">\n");
         if (canonical != null) {
             html.append("<link rel=\"canonical\" href=\"").append(esc(canonical)).append("\">\n");
         }
         html.append("<link rel=\"alternate\" type=\"application/rss+xml\" title=\"")
                 .append(esc(siteTitle)).append("\" href=\"").append(esc(siteUrls.rss())).append("\">\n");
+        String ogImage = siteUrls.base() + "/og-default.jpg";
         html.append("<meta property=\"og:site_name\" content=\"").append(esc(siteTitle)).append("\">\n");
         html.append("<meta property=\"og:title\" content=\"").append(esc(title)).append("\">\n");
         html.append("<meta property=\"og:description\" content=\"").append(esc(description)).append("\">\n");
@@ -275,9 +278,16 @@ public class SeoPageRenderer {
         if (canonical != null) {
             html.append("<meta property=\"og:url\" content=\"").append(esc(canonical)).append("\">\n");
         }
-        html.append("<meta name=\"twitter:card\" content=\"summary\">\n");
+        // 分享卡片：站点默认图（1200×630）。文章暂无专属配图，先全站共用。
+        html.append("<meta property=\"og:image\" content=\"").append(esc(ogImage)).append("\">\n");
+        html.append("<meta property=\"og:image:width\" content=\"1200\">\n");
+        html.append("<meta property=\"og:image:height\" content=\"630\">\n");
+        html.append("<meta property=\"og:image:alt\" content=\"")
+                .append(esc(siteTitle)).append("：三维视觉研究笔记 · 大模型工程化实践\">\n");
+        html.append("<meta name=\"twitter:card\" content=\"summary_large_image\">\n");
         html.append("<meta name=\"twitter:title\" content=\"").append(esc(title)).append("\">\n");
         html.append("<meta name=\"twitter:description\" content=\"").append(esc(description)).append("\">\n");
+        html.append("<meta name=\"twitter:image\" content=\"").append(esc(ogImage)).append("\">\n");
         for (String extra : extras) {
             html.append(extra).append('\n');
         }

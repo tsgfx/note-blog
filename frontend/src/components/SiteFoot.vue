@@ -13,6 +13,8 @@ import { profile } from '../lib/profile'
         <RouterLink to="/projects">项目</RouterLink>
         <RouterLink to="/about">关于</RouterLink>
         <a href="/api/blog/rss.xml" target="_blank" rel="noopener">RSS</a>
+        <!-- 管理员入口放页脚：公开页面顶栏只留给读者用得到的动作 -->
+        <RouterLink to="/login">管理登录</RouterLink>
       </nav>
       <p class="foot-note">{{ profile.footer }}</p>
     </div>

@@ -77,9 +77,19 @@ public interface NoteRepository extends JpaRepository<Note, Long>, JpaSpecificat
             @Param("term2") String term2,
             Pageable pageable);
 
-    /** 单行原子递增阅读量，避免长锁或整行实体写覆盖 */
+    /**
+     * 单行原子递增阅读量，避免长锁或整行实体写覆盖。
+     *
+     * <p>必须显式写 {@code updated_at = updated_at}：表定义是
+     * {@code ON UPDATE CURRENT_TIMESTAMP}，只改 {@code view_count} 也会把
+     * 「最后修改时间」改成这次浏览的时刻。那会同时污染文章页的「更新于」、
+     * sitemap 的 lastmod 与预渲染页的 {@code article:modified_time}（后者一变，
+     * 文章页的 ETag 就失效，304 永远命中不了）。MySQL 在 updated_at 被显式
+     * 赋当前值时不会自动更新它，正好用来挡住这次连带写。
+     */
     @Modifying
-    @Query("update Note n set n.viewCount = n.viewCount + 1 where n.id = :id")
+    @Query(value = "update notes set view_count = view_count + 1, updated_at = updated_at where id = :id",
+            nativeQuery = true)
     void incrementViewCount(@Param("id") Long id);
 
     /**

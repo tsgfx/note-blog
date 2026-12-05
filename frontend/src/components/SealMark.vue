@@ -12,7 +12,8 @@ withDefaults(
 </script>
 
 <template>
-  <span class="seal" :class="{ 'seal-stamp': stamp }" role="img" aria-label="一隅之印">
+  <!-- 纯装饰：标题旁已经念出标题，印章再被读一遍只是噪音 -->
+  <span class="seal" :class="{ 'seal-stamp': stamp }" aria-hidden="true">
     <svg :width="size" :height="size" viewBox="0 0 120 120" aria-hidden="true">
       <defs>
         <filter id="sealRough" x="-12%" y="-12%" width="124%" height="124%">

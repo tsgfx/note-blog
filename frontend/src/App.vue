@@ -92,6 +92,8 @@ function signOut() {
 
 <template>
   <div class="app" :class="{ 'ask-open': isOpen }">
+    <!-- 键盘用户第一下 Tab 就能跳过顶栏，直达正文 -->
+    <a class="skip-link" href="#main">跳到正文</a>
     <header class="topbar" :data-scrolled="scrolled">
       <RouterLink class="mark" to="/">
         <svg class="mark-glyph" viewBox="0 0 32 32" aria-hidden="true">
@@ -145,7 +147,7 @@ function signOut() {
           </RouterLink>
           <RouterLink class="btn-text-link nav-secondary" to="/settings">设置</RouterLink>
           <button
-            class="btn-text-link icon-link theme-toggle"
+            class="btn-text-link icon-link theme-toggle nav-secondary"
             type="button"
             :aria-label="theme === 'dark' ? '切换到浅色模式' : '切换到深色模式'"
             :title="theme === 'dark' ? '切换到浅色模式' : '切换到深色模式'"
@@ -188,6 +190,7 @@ function signOut() {
           >
             <span class="sparkle" aria-hidden="true">✦</span> 问答
           </button>
+          <!-- 管理员入口收进页脚：公开页面顶栏只留给读者用得到的动作 -->
           <button
             class="btn-text-link icon-link theme-toggle"
             type="button"
@@ -205,12 +208,11 @@ function signOut() {
               <path d="M20.5 14.2A8.6 8.6 0 0 1 9.8 3.5a8.6 8.6 0 1 0 10.7 10.7Z" />
             </svg>
           </button>
-          <RouterLink class="btn-text-link" to="/login">管理员登录</RouterLink>
         </template>
       </div>
     </header>
 
-    <main class="main">
+    <main id="main" tabindex="-1" class="main">
       <RouterView v-slot="{ Component, route: current }">
         <Transition name="page" mode="out-in">
           <component :is="Component" :key="current.path" />
@@ -439,10 +441,8 @@ function signOut() {
     display: none;
   }
 
-  /* 主题切换在手机上进 ☰ 面板：390px 的顶栏要同时放下站名、导航、问答、写笔记 */
-  .theme-toggle {
-    display: none;
-  }
+  /* 主题切换：登录态收进 ☰（上面加了 .nav-secondary），游客保留在顶栏——
+     游客没有 ☰ 菜单，否则手机上就没有换主题的入口了 */
 
   /* 窄屏里 flex 会把站名与导航压到比文字还窄，两个汉字的标签就竖排了 */
   .topbar {

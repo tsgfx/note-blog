@@ -105,6 +105,8 @@ class SeoRenderControllerTest {
                 .andExpect(content().string(containsString("<h2>二级标题</h2>")))
                 .andExpect(content().string(containsString("https://notes.example.com/blog/post-10")))
                 .andExpect(content().string(containsString("article:published_time")))
+                .andExpect(content().string(containsString("og:image")))
+                .andExpect(content().string(containsString("summary_large_image")))
                 .andExpect(content().string(containsString("itemscope")))
                 .andExpect(content().string(containsString("rel=\"prev\"")))
                 .andExpect(content().string(containsString("rel=\"next\"")))

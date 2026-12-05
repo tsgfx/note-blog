@@ -51,11 +51,6 @@ onMounted(load)
         <SealMark class="hero-seal" :size="64" stamp />
       </div>
       <p class="intro">{{ profile.intro }}</p>
-      <nav class="hero-nav" aria-label="分区">
-        <RouterLink to="/blog">文章</RouterLink>
-        <RouterLink to="/projects">项目</RouterLink>
-        <RouterLink to="/about">关于</RouterLink>
-      </nav>
 
       <!-- 竖排落款：取账号 handle，落在标题右侧的留白里 -->
       <span class="colophon" aria-hidden="true">{{ profile.handle }}</span>
@@ -183,41 +178,6 @@ onMounted(load)
   color: var(--ink-2);
   font-size: var(--text-lg);
   line-height: 2;
-}
-
-.hero-nav {
-  display: flex;
-  gap: var(--space-5);
-  margin-top: var(--space-5);
-}
-
-.hero-nav a {
-  position: relative;
-  color: var(--ink);
-  font-size: var(--text-md);
-  transition: color var(--dur-1) var(--ease-soft);
-}
-
-.hero-nav a::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -3px;
-  height: 1.5px;
-  background: var(--pen);
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform var(--dur-2) var(--ease-out);
-}
-
-.hero-nav a:hover {
-  color: var(--pen);
-  text-decoration: none;
-}
-
-.hero-nav a:hover::after {
-  transform: scaleX(1);
 }
 
 /* 竖排落款：宽屏落在标题右侧留白，窄屏收起 */

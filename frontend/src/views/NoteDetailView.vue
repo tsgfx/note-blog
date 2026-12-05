@@ -41,6 +41,10 @@ const showTop = ref(false)
 const showMobileToc = ref(false)
 const linkCopied = ref(false)
 const lightbox = ref('')
+/** 灯箱/目录弹层的焦点管理：打开时移入，关闭后还给触发元素 */
+const lightboxEl = ref<HTMLElement>()
+const tocSheetEl = ref<HTMLElement>()
+let lightboxTrigger: HTMLElement | null = null
 const related = ref<RelatedNote[]>([])
 const backlinks = ref<Backlink[]>([])
 /** 评论条数由 CommentList 报上来：顶部「评论」锚点要显示它，否则读者不知道下面有人聊过 */
@@ -53,8 +57,8 @@ const quoteBtnPos = ref<{ x: number; y: number } | null>(null)
 
 const isPublicRoute = computed(() => route.name === 'blog-detail')
 
-/** 文章页单栏：公开文章不显示右侧大纲，只有后台笔记视图才保留 */
-const showOutline = computed(() => !isPublicRoute.value && outline.value.length > 2)
+/** 大纲至少三项才值得出现；公开文章靠右栏（≥1440px）或浮动按钮（更窄）展示 */
+const showOutline = computed(() => outline.value.length > 2)
 const canEdit = computed(() => !isPublicRoute.value && isLoggedIn())
 const html = computed(() => (note.value ? renderMarkdown(note.value.contentMd) : ''))
 const folder = computed(() => {
@@ -129,6 +133,12 @@ async function load() {
   }
   await nextTick()
   if (article.value) {
+    // 图片要能用键盘打开灯箱：img 默认可聚焦性为零，补上 tabindex 与语义
+    article.value.querySelectorAll<HTMLImageElement>('img').forEach((img) => {
+      img.tabIndex = 0
+      img.setAttribute('role', 'button')
+      img.setAttribute('aria-label', '查看大图')
+    })
     outline.value = buildOutline(article.value)
     locateFromQuery()
     syncActive()
@@ -278,13 +288,68 @@ function toTop() {
 }
 
 /** 正文图片点开看大图。图片宽度被 --measure 限制，长图里的细节根本看不清 */
+function openLightbox(image: HTMLImageElement) {
+  lightboxTrigger = image
+  lightbox.value = image.src
+}
+
 function onArticleClick(event: MouseEvent) {
   const target = event.target as HTMLElement
-  if (target.tagName === 'IMG') lightbox.value = (target as HTMLImageElement).src
+  if (target.tagName === 'IMG') openLightbox(target as HTMLImageElement)
+}
+
+/** 图片本身不可聚焦时也要能用键盘打开：渲染时给 img 加了 tabindex，这里接 Enter */
+function onArticleKeydown(event: KeyboardEvent) {
+  if (event.key !== 'Enter') return
+  const target = event.target as HTMLElement
+  if (target.tagName === 'IMG') {
+    event.preventDefault()
+    openLightbox(target as HTMLImageElement)
+  }
 }
 
 function onKeydown(event: KeyboardEvent) {
-  if (event.key === 'Escape') lightbox.value = ''
+  if (event.key !== 'Escape') return
+  // 弹层按「最上层先关」处理：目录盖在正文上，先关它
+  if (showMobileToc.value) {
+    showMobileToc.value = false
+    return
+  }
+  lightbox.value = ''
+}
+
+// 灯箱打开后把焦点移进去（读屏与键盘都从弹层开始），关闭后还给图片
+watch(lightbox, async (value) => {
+  if (value) {
+    await nextTick()
+    lightboxEl.value?.focus()
+  } else {
+    lightboxTrigger?.focus()
+    lightboxTrigger = null
+  }
+})
+
+// 目录弹层同理：打开时焦点落到关闭按钮
+watch(showMobileToc, async (open) => {
+  if (!open) return
+  await nextTick()
+  tocSheetEl.value?.querySelector<HTMLElement>('.toc-sheet-close')?.focus()
+})
+
+/** 目录弹层内 Tab 循环，不把焦点漏回正文（弹层外是 aria-hidden 背景） */
+function trapSheetFocus(event: KeyboardEvent) {
+  if (event.key !== 'Tab' || !tocSheetEl.value) return
+  const focusables = tocSheetEl.value.querySelectorAll<HTMLElement>('button, [href], [tabindex]:not([tabindex="-1"])')
+  if (!focusables.length) return
+  const first = focusables[0]
+  const last = focusables[focusables.length - 1]
+  if (event.shiftKey && document.activeElement === first) {
+    event.preventDefault()
+    last.focus()
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault()
+    first.focus()
+  }
 }
 
 async function togglePublish() {
@@ -510,7 +575,7 @@ onBeforeUnmount(() => {
         </div>
 
         <div class="reader-body" :class="{ 'has-outline': showOutline }">
-          <article ref="article" class="prose" v-html="html" @click="onArticleClick" />
+          <article ref="article" class="prose" v-html="html" @click="onArticleClick" @keydown="onArticleKeydown" />
 
           <nav v-if="showOutline" class="outline" aria-label="文章大纲">
             <p class="outline-title">大纲</p>
@@ -616,7 +681,16 @@ onBeforeUnmount(() => {
     <!-- 移动端目录弹层 -->
     <Transition name="fade">
       <div v-if="showMobileToc" class="toc-sheet-backdrop" @click="showMobileToc = false">
-        <div class="toc-sheet" @click.stop>
+        <div
+          ref="tocSheetEl"
+          class="toc-sheet"
+          role="dialog"
+          aria-modal="true"
+          aria-label="文章目录"
+          tabindex="-1"
+          @click.stop
+          @keydown="trapSheetFocus"
+        >
           <div class="toc-sheet-header">
             <span class="toc-sheet-title">文章目录</span>
             <button type="button" class="toc-sheet-close" aria-label="关闭目录" @click="showMobileToc = false">
@@ -649,8 +723,18 @@ onBeforeUnmount(() => {
     </Transition>
 
     <Transition name="lightbox">
-      <div v-if="lightbox" class="lightbox" @click="lightbox = ''">
-        <img :src="lightbox" alt="" />
+      <div
+        v-if="lightbox"
+        ref="lightboxEl"
+        class="lightbox"
+        role="dialog"
+        aria-modal="true"
+        aria-label="查看大图"
+        tabindex="-1"
+        @click="lightbox = ''"
+      >
+        <button class="lightbox-close" type="button" aria-label="关闭大图" @click.stop="lightbox = ''">×</button>
+        <img :src="lightbox" alt="文章配图" />
       </div>
     </Transition>
 
@@ -685,7 +769,8 @@ onBeforeUnmount(() => {
 
 .progress {
   position: fixed;
-  top: 55px;
+  /* 和顶栏同高（style.css 的 .topbar height: 56px），差 1px 会在滚动时漏缝 */
+  top: 56px;
   right: 0;
   left: 0;
   z-index: 19;
@@ -795,7 +880,7 @@ onBeforeUnmount(() => {
   color: var(--on-pen);
   border-radius: 4px;
   font-weight: 500;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .series-link {
@@ -811,7 +896,7 @@ onBeforeUnmount(() => {
 
 .series-arrow {
   color: var(--pen);
-  font-size: 11px;
+  font-size: 12px;
   text-decoration: none;
   margin-left: 4px;
 }
@@ -872,7 +957,7 @@ onBeforeUnmount(() => {
   padding: 1px 7px;
   border-radius: 10px;
   background: var(--paper-deep);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 /* 可点的标签：底纹在悬浮时转成主题色，和不可点的纯展示标签区分开 */
@@ -920,6 +1005,37 @@ onBeforeUnmount(() => {
 .reader-body.has-outline .outline {
   width: 180px;
   margin-left: var(--space-7);
+}
+
+/* 公开文章的大纲：≥1440px 用右侧常驻栏（三列网格让正文列保持居中，
+   目录落在页面右侧留白里）；更窄时换成左下角浮动按钮 + 底部弹层。
+   1440 是算出来的：944 的阅读容器 + 200 的目录 + 24 的间距 + 两侧留白。 */
+@media (min-width: 1440px) {
+  .reading.is-public .reader-body.has-outline {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, var(--article-measure)) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .reading.is-public .reader-body.has-outline .prose {
+    grid-column: 2;
+  }
+
+  .reading.is-public .reader-body.has-outline .outline {
+    grid-column: 3;
+    width: 200px;
+    margin-left: var(--space-5);
+  }
+}
+
+@media (max-width: 1439px) {
+  .reading.is-public .reader-body.has-outline {
+    display: block;
+  }
+
+  .reading.is-public .reader-body.has-outline .outline {
+    display: none;
+  }
 }
 
 .prose {
@@ -1062,6 +1178,27 @@ onBeforeUnmount(() => {
   box-shadow: var(--lift-3);
 }
 
+.lightbox-close {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--space-5);
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 50%;
+  background: rgba(20, 20, 20, 0.55);
+  color: #f6f3ec;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.lightbox-close:hover {
+  background: rgba(20, 20, 20, 0.78);
+}
+
 .lightbox-enter-active,
 .lightbox-leave-active {
   transition: opacity var(--dur-2) var(--ease-soft);
@@ -1192,7 +1329,7 @@ onBeforeUnmount(() => {
 }
 
 .related-badge {
-  font-size: 11px;
+  font-size: 12px;
   font-family: var(--font-sans);
   color: var(--pen);
   background: var(--pen-soft, rgba(46, 117, 182, 0.08));
@@ -1291,7 +1428,7 @@ onBeforeUnmount(() => {
   border-radius: 12px;
   background: transparent;
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
   transition:
     color var(--dur-1),
@@ -1317,48 +1454,55 @@ onBeforeUnmount(() => {
 
 /* ───────── 移动端目录悬浮与抽屉 ───────── */
 .mobile-toc-btn {
-  display: none;
+  position: fixed;
+  left: var(--space-4);
+  bottom: var(--space-6);
+  z-index: 25;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--hairline);
+  border-radius: 19px;
+  background: var(--paper);
+  color: var(--ink-2);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  cursor: pointer;
+  box-shadow: var(--lift-2);
+  transition:
+    color var(--dur-1),
+    border-color var(--dur-1),
+    transform var(--dur-2) var(--ease-out);
 }
 
-@media (max-width: 1320px) {
-  .mobile-toc-btn {
-    position: fixed;
-    left: var(--space-4);
-    bottom: var(--space-6);
-    z-index: 25;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    height: 38px;
-    padding: 0 14px;
-    border: 1px solid var(--hairline);
-    border-radius: 19px;
-    background: var(--paper);
-    color: var(--ink-2);
-    font-size: var(--text-xs);
-    font-weight: 500;
-    cursor: pointer;
-    box-shadow: var(--lift-2);
-    transition:
-      color var(--dur-1),
-      border-color var(--dur-1),
-      transform var(--dur-2) var(--ease-out);
-  }
+.mobile-toc-btn:hover {
+  color: var(--pen);
+  border-color: var(--pen);
+  transform: translateY(-2px);
+}
 
-  .mobile-toc-btn:hover {
-    color: var(--pen);
-    border-color: var(--pen);
-    transform: translateY(-2px);
-  }
+.mobile-toc-icon {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 
-  .mobile-toc-icon {
-    width: 15px;
-    height: 15px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.8;
-    stroke-linecap: round;
-    stroke-linejoin: round;
+/* 后台笔记页 ≥1321px 用右侧常驻大纲；公开文章要 ≥1440px 才放得下（见上方网格规则） */
+@media (min-width: 1321px) {
+  .reading:not(.is-public) .mobile-toc-btn {
+    display: none;
+  }
+}
+
+@media (min-width: 1440px) {
+  .reading.is-public .mobile-toc-btn {
+    display: none;
   }
 }
 
@@ -1520,7 +1664,7 @@ onBeforeUnmount(() => {
 }
 
 .backlink-badge {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--pen);
   background: var(--pen-soft, rgba(46, 117, 182, 0.08));
   padding: 1px 6px;

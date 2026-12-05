@@ -6,10 +6,12 @@
   --surface: #fbf9f3;
 
   /* 墨分五色：焦(标题) 浓(正文) 淡(次要) 清(分隔线)。
-     全站文字只从这四档墨里取，灰度即信息层级。 */
+     全站文字只从这四档墨里取，灰度即信息层级。
+     --ink-3 在纸色上的对比度必须 ≥4.5:1（12–14px 小字用它），
+     早先的 #7c766a 只有 4.07:1，已加深到 #6b655c。 */
   --ink: #1a1815;
   --ink-2: #4a453d;
-  --ink-3: #7c766a;
+  --ink-3: #6b655c;
   --hairline: #ddd7c8;
 
   /* 朱砂：只作点缀（印章、当前态、主操作），不铺面 */
@@ -33,6 +35,8 @@
   --toast-bg: #1a1815;
   --toast-fg: #f6f3ec;
   --ok: #5a7355;
+  /* 「已发布但改过没重发」的线下色：浅色下要满足 4.5:1，深色下沿用原来的橙 */
+  --state-pending: #925f10;
   --code-bg: #efece2;
   --code-bar: #e6e2d6;
   --code-border: #d8d2c3;
@@ -115,6 +119,7 @@
   --toast-bg: #ece7dc;
   --toast-fg: #121211;
   --ok: #8bb07f;
+  --state-pending: #c8891c;
   --code-bg: #1a1a18;
   --code-bar: #222220;
   --code-border: #30302c;
@@ -189,6 +194,26 @@ a:hover {
   outline: 2px solid var(--pen);
   outline-offset: 2px;
   border-radius: 2px;
+}
+
+/* 跳转正文：平时藏在视口上方，键盘聚焦时落到顶栏下面 */
+.skip-link {
+  position: fixed;
+  top: -100px;
+  left: var(--space-4);
+  z-index: 100;
+  padding: 10px 16px;
+  border-radius: var(--radius);
+  background: var(--pen);
+  color: var(--on-pen);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  transition: top var(--dur-1) var(--ease-soft);
+}
+
+.skip-link:focus-visible {
+  top: 12px;
+  text-decoration: none;
 }
 
 h1,
@@ -1108,13 +1133,13 @@ kbd {
 /* 已发布但改过没重发：线下色（与「额度预警」同一个橙），实心点 + 虚线圈，
    与「已发布」的实心绿点区分得开，又不引入新颜色 */
 .state-pending {
-  color: #c8891c;
+  color: var(--state-pending);
 }
 
 .state-pending::before {
-  background: #c8891c;
-  border-color: #c8891c;
-  box-shadow: 0 0 0 2px color-mix(in srgb, #c8891c 22%, transparent);
+  background: var(--state-pending);
+  border-color: var(--state-pending);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--state-pending) 22%, transparent);
 }
 
 /* ───────── 入场与过渡 ─────────
@@ -1255,5 +1280,60 @@ kbd {
   .page-head {
     flex-direction: column;
     align-items: flex-start;
+  }
+}
+
+/* ───────── 打印 ─────────
+   打印文章时只留标题与正文：否则顶栏、评论表单、推荐卡片、悬浮按钮会一起
+   打进纸里；链接后面补出地址，纸质稿也能找到出处。 */
+@media print {
+  .topbar,
+  .site-foot,
+  .progress,
+  .to-top,
+  .mobile-toc-btn,
+  .mobile-capture-fab,
+  .floating-quote-btn,
+  .ask-drawer,
+  .comments,
+  .related,
+  .backlinks-section,
+  .adjacent-nav,
+  .reader-actions,
+  .copy-link-btn,
+  .meta-comment,
+  .series-callout,
+  .outline,
+  .toc-sheet-backdrop,
+  .code-actions,
+  .skip-link {
+    display: none !important;
+  }
+
+  body {
+    background: #fff;
+    color: #000;
+  }
+
+  .reading.is-public .reader {
+    max-width: none;
+    padding: 0;
+  }
+
+  .reading.is-public .reader-head,
+  .reading.is-public .prose {
+    max-width: none;
+  }
+
+  .prose {
+    font-size: 11pt;
+    line-height: 1.6;
+  }
+
+  .prose a[href^='http']::after {
+    content: ' (' attr(href) ')';
+    font-size: 9pt;
+    color: #555;
+    word-break: break-all;
   }
 }
