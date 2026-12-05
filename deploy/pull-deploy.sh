@@ -128,6 +128,22 @@ info "重建：${SERVICES}（首次构建可能要几分钟）"
 # shellcheck disable=SC2086
 docker compose -f "$COMPOSE" up -d --build --no-deps $SERVICES
 
+# Caddyfile / edge.conf 是 bind mount，文件内容变化 compose 检测不到（镜像和挂载
+# 规格都没变），up -d 只会显示 "Running"，容器里仍是旧配置——2026-12-05 实测：
+# 新增的爬虫改写没生效，手动 restart caddy 后才加载。文件变了就显式重启。
+# caddy 先校验再重启：配置写坏时宁可保留旧配置继续服务，也不要重启失败把站打挂。
+if printf '%s\n' "$PATHS" | grep -qE '^deploy/Caddyfile$'; then
+  info "校验 Caddyfile"
+  docker compose -f "$COMPOSE" exec -T caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null \
+    || die "Caddyfile 校验失败，未重启 caddy（旧配置仍在服务）"
+  info "重启 caddy 加载新配置"
+  docker compose -f "$COMPOSE" restart caddy
+fi
+if printf '%s\n' "$PATHS" | grep -qE '^deploy/nginx/'; then
+  info "重启 frontend 加载新 edge.conf"
+  docker compose -f "$COMPOSE" restart frontend
+fi
+
 info "等待服务就绪"
 # 域名上线后 Caddy 会把 80 上的请求 308 跳到 https，直接 curl http://127.0.0.1/api/health
 # 拿到的是一个空 body 的跳转响应，永远等不到 "status":"up"（2026-11-20 踩过：部署明明
