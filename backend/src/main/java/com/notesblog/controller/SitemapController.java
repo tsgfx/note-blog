@@ -67,7 +67,10 @@ public class SitemapController {
                 .append("Disallow: /settings\n")
                 .append("Disallow: /admin\n")
                 .append("Disallow: /login\n")
-                .append("Disallow: /ask\n");
+                .append("Disallow: /ask\n")
+                // 预渲染入口只给 Caddy 内部改写用，不是公开页面。
+                // 不要 Disallow /api/：那会把 /api/assets/ 的正文配图也挡在 Googlebot 外面。
+                .append("Disallow: /api/seo/\n");
         String base = siteUrls.base();
         // Sitemap 指令要求绝对地址；没配 base-url 就不写，宁缺毋滥
         if (!base.isEmpty()) {

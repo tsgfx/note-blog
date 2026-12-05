@@ -1,6 +1,7 @@
 package com.notesblog.config;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
@@ -12,6 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.notesblog.controller.AccountController;
 import com.notesblog.controller.NoteController;
 import com.notesblog.controller.PublicBlogController;
+import com.notesblog.controller.SeoRenderController;
 import com.notesblog.domain.NoteStatus;
 import com.notesblog.repository.NoteRepository;
 import com.notesblog.service.AuthService;
@@ -34,7 +36,8 @@ import org.springframework.test.web.servlet.MockMvc;
  * 鉴权边界。这里守着三条容易回归的规则：
  * 无令牌必须 401、令牌版本不符必须 401、公开博客必须免认证。
  */
-@WebMvcTest(controllers = {NoteController.class, AccountController.class, PublicBlogController.class})
+@WebMvcTest(controllers = {NoteController.class, AccountController.class, PublicBlogController.class,
+        SeoRenderController.class})
 @Import({SecurityConfig.class, JwtService.class})
 class SecurityConfigTest {
 
@@ -62,6 +65,8 @@ class SecurityConfigTest {
     private com.notesblog.service.BacklinkService backlinkService;
     @MockitoBean
     private com.notesblog.service.SearchAnalyticsService searchAnalyticsService;
+    @MockitoBean
+    private com.notesblog.service.SeoPageRenderer seoPageRenderer;
     @MockitoBean
     private com.notesblog.service.PublishPreflightService publishPreflightService;
     @MockitoBean
@@ -141,6 +146,15 @@ class SecurityConfigTest {
 
         mockMvc.perform(get("/api/notes").header("Authorization", "Bearer " + anonymous))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("爬虫预渲染页不需要令牌")
+    void seoRenderIsAnonymous() throws Exception {
+        when(publicBlogService.posts(any(), any(), any(), anyInt(), anyInt())).thenReturn(Page.empty());
+        when(seoPageRenderer.home(any())).thenReturn("<html></html>");
+
+        mockMvc.perform(get("/api/seo/")).andExpect(status().isOk());
     }
 
     @Test

@@ -47,6 +47,11 @@ public class SiteUrls {
         return baseUrl + "/blog/" + slug;
     }
 
+    /** RSS 订阅地址：预渲染页的 &lt;link rel="alternate"&gt; 与站点页脚共用。 */
+    public String rss() {
+        return baseUrl + "/rss.xml";
+    }
+
     public String sitemap() {
         return baseUrl + "/sitemap.xml";
     }

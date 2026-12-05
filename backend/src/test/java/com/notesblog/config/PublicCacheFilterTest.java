@@ -6,6 +6,7 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.http.HttpServletResponse;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
@@ -32,6 +33,15 @@ class PublicCacheFilterTest {
         MockHttpServletResponse response = new MockHttpServletResponse();
         filter.doFilter(request, response, ECHO_JSON);
         return response;
+    }
+
+    @Test
+    @DisplayName("过滤器同时覆盖公开 API 与爬虫预渲染 HTML")
+    void registrationCoversSeoPagesToo() {
+        FilterRegistrationBean<PublicCacheConfig.PublicCacheFilter> registration =
+                new PublicCacheConfig().publicCacheFilter();
+
+        assertThat(registration.getUrlPatterns()).contains("/api/blog/*", "/api/seo/*");
     }
 
     @Test

@@ -11,6 +11,8 @@ site:
   # 博客对外地址，用于 RSS 中的链接；生产环境改为真实域名
   base-url: ${SITE_BASE_URL:http://localhost:5173}
   title: ${SITE_TITLE:一隅笔记}
+  # 爬虫预渲染页的站点描述（首页/列表页 description 兜底）
+  description: ${SITE_DESCRIPTION:个人笔记与技术博客：三维视觉研究笔记、大模型工程化实践。}
 
 spring:
   mvc:

@@ -39,6 +39,21 @@ www.{$DOMAIN} {
 		-Server
 	}
 
+	# ── 爬虫预渲染（动态渲染）────────────────────────────
+	# 只改写搜索引擎/社交预览器的公开内容页；普通浏览器仍走 SPA。
+	# 路径精确限定 / /blog /blog/*：sitemap.xml、robots.txt、rss.xml、assets 不受影响。
+	# 后端每次实时查库渲染，发布/编辑后下一次抓取就是新内容，没有静态文件。
+	# 不用裸 "bot"：CUBOT 等手机 UA 会被误伤；中文浏览器品牌字串（搜狗/夸克等）
+	# 也有自己的标识，不能宽匹配。
+	@crawler {
+		header_regexp ua User-Agent "(?i)(googlebot|google-inspectiontool|googleother|google-extended|adsbot-google|mediapartners-google|bingbot|bingpreview|msnbot|adidxbot|baiduspider|sogou( |-)(web|news|pic)( |-)spider|sosospider|360spider|haosouspider|yisouspider|yandexbot|yandeximages|yandexmobilebot|duckduckbot|applebot|bytespider|petalbot|yeti/|daumoa|mj12bot|dotbot|semrushbot|ahrefsbot|blexbot|seznambot|serpstatbot|dataforseo|exabot|rogerbot|ccbot|gptbot|chatgpt-user|oai-searchbot|claudebot|claude-web|anthropic-ai|perplexitybot|amazonbot|meta-externalagent|cohere-ai|facebookexternalhit|facebookcatalog|facebot|twitterbot|linkedinbot|slackbot|slack-imgproxy|telegrambot|whatsapp|discordbot|pinterestbot|redditbot|skypeuripreview|embedly|quora( |-)link( |-)preview|vkshare|outbrain|mastodon|cardyb|snap( |-)url( |-)preview|ia_archiver|w3c_validator|slurp)"
+		method GET HEAD
+		path / /blog /blog/*
+	}
+	# {uri} 含路径与查询串（?tag=&keyword=&sort=&page= 原样保留）。
+	# 仍反向代理到 frontend:80，复用 nginx 的限流与真实 IP 处理。
+	rewrite @crawler /api/seo{uri}
+
 	reverse_proxy frontend:80
 
 	log {

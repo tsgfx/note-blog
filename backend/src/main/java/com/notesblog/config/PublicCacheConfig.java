@@ -17,9 +17,9 @@ import org.springframework.web.util.ContentCachingResponseWrapper;
  * 公开读接口的 HTTP 协商缓存：{@code Cache-Control: no-cache} + {@code ETag}。
  *
  * <p>只覆盖 {@code /api/blog/**}（文章列表/详情/标签/统计/评论列表/搜索/sitemap/robots/rss）
- * ——匿名可读、且只在「发布或改文章」时变化。后台接口
- * （{@code /api/notes/**}、{@code /api/admin/**}）一律不参与，那里是草稿与审计数据，
- * 任何一层缓存都是泄露面。
+ * 与 {@code /api/seo/**}（爬虫预渲染 HTML）——匿名可读、且只在「发布或改文章」时变化。
+ * 后台接口（{@code /api/notes/**}、{@code /api/admin/**}）一律不参与，
+ * 那里是草稿与审计数据，任何一层缓存都是泄露面。
  *
  * <p>为什么是 {@code no-cache}（每次回源校验）而不是 {@code max-age=60}：
  * 发布之后作者多半立刻刷新看效果，带 {@code max-age} 会让浏览器拿着旧列表不放，
@@ -43,7 +43,7 @@ public class PublicCacheConfig {
     public FilterRegistrationBean<PublicCacheFilter> publicCacheFilter() {
         FilterRegistrationBean<PublicCacheFilter> registration =
                 new FilterRegistrationBean<>(new PublicCacheFilter());
-        registration.addUrlPatterns(PUBLIC_URL_PATTERN);
+        registration.addUrlPatterns(PUBLIC_URL_PATTERN, "/api/seo/*");
         registration.setName("publicCacheFilter");
         return registration;
     }

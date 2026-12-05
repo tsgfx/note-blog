@@ -24,6 +24,7 @@ class SiteUrlsTest {
         assertThat(urls.home()).isEqualTo("https://notes.example.com/");
         assertThat(urls.blogIndex()).isEqualTo("https://notes.example.com/blog");
         assertThat(urls.sitemap()).isEqualTo("https://notes.example.com/sitemap.xml");
+        assertThat(urls.rss()).isEqualTo("https://notes.example.com/rss.xml");
         assertThat(urls.title()).isEqualTo("一隅笔记");
     }
 }

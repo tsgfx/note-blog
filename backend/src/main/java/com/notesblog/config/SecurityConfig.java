@@ -18,7 +18,8 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
  * 访问边界：匿名只碰得到「公开读」与「登录」，管理面一律要求 ADMIN。
  *
  * <p>匿名（permitAll）：{@code /api/health}、{@code /api/auth/**}（登录）、
- * {@code /api/blog/**}（已发布内容的读）、{@code GET /api/assets/**}（正文配图）、
+ * {@code /api/blog/**}（已发布内容的读）、{@code /api/seo/**}（爬虫预渲染的公开 HTML）、
+ * {@code GET /api/assets/**}（正文配图）、
  * {@code /api/ask}（游客问答，额度在 AskController 里按身份区分）、
  * {@code /api/inbox/quick-capture}（由 X-Inbox-Token 自鉴权）。
  * 其余 {@code /api/notes|admin|search|system|assets} 需 {@code ROLE_ADMIN}，
@@ -45,7 +46,8 @@ public class SecurityConfig {
                 .cors(Customizer.withDefaults())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/health", "/api/auth/**", "/api/blog/**").permitAll()
+                        .requestMatchers("/api/health", "/api/auth/**", "/api/blog/**", "/api/seo/**")
+                        .permitAll()
                         // 开放剪藏接口（由 Controller 内部根据 X-Inbox-Token 进行鉴权）
                         .requestMatchers(ApiRoutes.INBOX_QUICK_CAPTURE).permitAll()
                         // 问答对游客开放：游客额度与检索范围在 AskController 里按身份区分。

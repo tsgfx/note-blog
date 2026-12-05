@@ -19,6 +19,8 @@
 
     <properties>
         <java.version>21</java.version>
+        <!-- 爬虫预渲染用的服务端 Markdown 渲染，版本插件的扩展模块必须与 core 一致 -->
+        <commonmark.version>0.24.0</commonmark.version>
     </properties>
 
     <dependencies>
@@ -64,6 +66,37 @@
             <groupId>com.mysql</groupId>
             <artifactId>mysql-connector-j</artifactId>
             <scope>runtime</scope>
+        </dependency>
+
+        <!--
+            爬虫预渲染：把 content_md 在服务端渲染成 HTML（/api/seo/**）。
+            前端用的是 markdown-it（html:false + linkify + GFM 表格/删除线/任务列表），
+            这里用 commonmark 对齐同一组语法，扩展版本必须与 core 保持一致。
+        -->
+        <dependency>
+            <groupId>org.commonmark</groupId>
+            <artifactId>commonmark</artifactId>
+            <version>${commonmark.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.commonmark</groupId>
+            <artifactId>commonmark-ext-gfm-tables</artifactId>
+            <version>${commonmark.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.commonmark</groupId>
+            <artifactId>commonmark-ext-gfm-strikethrough</artifactId>
+            <version>${commonmark.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.commonmark</groupId>
+            <artifactId>commonmark-ext-task-list-items</artifactId>
+            <version>${commonmark.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.commonmark</groupId>
+            <artifactId>commonmark-ext-autolink</artifactId>
+            <version>${commonmark.version}</version>
         </dependency>
 
         <dependency>
