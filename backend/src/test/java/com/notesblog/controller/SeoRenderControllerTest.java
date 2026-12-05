@@ -110,7 +110,9 @@ class SeoRenderControllerTest {
                 .andExpect(content().string(containsString("rel=\"next\"")))
                 .andExpect(content().string(not(containsString("secret.md"))))
                 .andExpect(content().string(not(containsString("<script>alert"))))
-                .andExpect(header().string("Cache-Control", "no-cache"))
+                // Cache-Control 由 PublicCacheFilter 设置（见 PublicCacheFilterTest），
+                // 控制器只负责 Vary；两边都写会发出两个同名头
+                .andExpect(header().doesNotExist("Cache-Control"))
                 .andExpect(header().string("Vary", "User-Agent"));
     }
 

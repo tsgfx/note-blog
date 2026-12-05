@@ -86,9 +86,10 @@ public class SeoRenderController {
     }
 
     private static ResponseEntity<String> html(HttpStatus status, String body) {
+        // Cache-Control 由 PublicCacheFilter 统一设置（GET/HEAD 一律 no-cache）。
+        // 这里再写一次会在响应里出现两个同名头；给爬虫的 404 同样走过滤器，不会漏。
         return ResponseEntity.status(status)
                 .contentType(MediaType.parseMediaType("text/html;charset=UTF-8"))
-                .header(HttpHeaders.CACHE_CONTROL, "no-cache")
                 // 同一个公开 URL 会按 UA 返回 SPA 或预渲染页，代理/缓存必须区分
                 .header(HttpHeaders.VARY, HttpHeaders.USER_AGENT)
                 .body(body);
