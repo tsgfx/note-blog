@@ -176,16 +176,12 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section class="page accounts">
-    <header class="page-head">
-      <div>
-        <h1 class="page-title">账号整理</h1>
-        <p class="page-note">
-          把账号、密码、辅助邮箱、2FA
-          混排的文本贴进下面，自动拆成规整字段。全部在本机浏览器里处理，不上传、不保存；关掉页面即清空。
-        </p>
-      </div>
-    </header>
+  <!-- 工具面板：page 外壳与 tab 由 ToolsView 提供，这里只渲染工具本体 -->
+  <div class="accounts">
+    <p class="tool-note">
+      把账号、密码、辅助邮箱、2FA
+      混排的文本贴进下面，自动拆成规整字段。全部在本机浏览器里处理，不上传、不保存；关掉页面即清空。
+    </p>
 
     <div class="acc-input">
       <label class="acc-label" for="account-raw-input">原始文本</label>
@@ -297,10 +293,17 @@ onBeforeUnmount(() => {
         <pre class="acc-pre">{{ maskedCsv }}</pre>
       </section>
     </div>
-  </section>
+  </div>
 </template>
 
 <style scoped>
+.tool-note {
+  margin-bottom: var(--space-5);
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+  line-height: 1.7;
+}
+
 .acc-input {
   display: flex;
   flex-direction: column;

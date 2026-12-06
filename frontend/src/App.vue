@@ -144,9 +144,7 @@ function signOut() {
           <RouterLink class="btn-text-link nav-secondary" to="/admin/comments">评论</RouterLink>
           <RouterLink class="btn-text-link nav-secondary" to="/admin/audit">操作日志</RouterLink>
           <!-- 桌面顶栏给管理工具留一个入口：只在 ☰ 里放的话，桌面根本看不到那颗按钮 -->
-          <RouterLink class="btn-text-link nav-secondary" to="/admin/tools/accounts" title="账号整理">
-            工具
-          </RouterLink>
+          <RouterLink class="btn-text-link nav-secondary" to="/tools" title="工具">工具</RouterLink>
           <RouterLink class="btn-text-link nav-secondary" to="/settings">设置</RouterLink>
           <button
             class="btn-text-link icon-link theme-toggle nav-secondary"
@@ -173,7 +171,7 @@ function signOut() {
               <RouterLink to="/editor/new" @click="closeMenu">写笔记</RouterLink>
               <button type="button" @click="toggleThemeFromMenu">切换主题</button>
               <RouterLink to="/admin/comments" @click="closeMenu">评论</RouterLink>
-              <RouterLink to="/admin/tools/accounts" @click="closeMenu">账号整理</RouterLink>
+              <RouterLink to="/tools" @click="closeMenu">工具</RouterLink>
               <RouterLink to="/admin/audit" @click="closeMenu">操作日志</RouterLink>
               <RouterLink to="/settings" @click="closeMenu">设置</RouterLink>
               <button type="button" @click="signOutFromMenu">退出</button>
