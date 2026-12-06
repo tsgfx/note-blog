@@ -21,7 +21,7 @@ import {
 } from '../lib/editorPreferences'
 import { insertBlockAtCursor, prefixSelectedLines, surroundSelection, type TextEditResult } from '../lib/sourceTextEdit'
 import { confirmAction, notify } from '../lib/feedback'
-import { renderMarkdown } from '../lib/markdown'
+import { ensureKatex, hasMath, renderMarkdown } from '../lib/markdown'
 import { createRichMarkdownEditor } from '../lib/richMarkdownEditor'
 
 const route = useRoute()
@@ -58,6 +58,7 @@ const metaWorking = ref(false)
 const uploading = ref(false)
 const noteId = ref<number>()
 const title = ref('')
+const titleField = ref<HTMLInputElement>()
 const summary = ref('')
 const tagsText = ref('')
 const contentMd = ref('')
@@ -120,7 +121,14 @@ let syncing = false
 
 const snapshot = computed(() => JSON.stringify([title.value, summary.value, tagsText.value, contentMd.value]))
 const dirty = computed(() => savedSnapshot.value !== '' && snapshot.value !== savedSnapshot.value)
-const preview = computed(() => renderMarkdown(contentMd.value))
+/**
+ * 预览渲染。公式插件按需加载：草稿里有 `$` 才等 KaTeX；编辑器打开时若还没就位，
+ * 第一帧预览显示 $ 原文，插件到位后随下一次输入自动排版。
+ */
+const preview = computed(() => {
+  if (hasMath(contentMd.value)) void ensureKatex()
+  return renderMarkdown(contentMd.value)
+})
 const wordCount = computed(() => contentMd.value.replace(/\s+/g, '').length)
 
 /* ───────── Tiptap 富文本编辑器 ───────── */
@@ -256,6 +264,8 @@ onMounted(async () => {
   // 草稿要在编辑器建好之后恢复（恢复时要 setContent）
   await restoreDraftIfAny()
   draftTimer = window.setInterval(writeDraft, 10_000)
+  // 新笔记直接把光标放进标题框：第一个动作永远是起标题，不用先点一下
+  if (isNew.value) void nextTick(() => titleField.value?.focus())
 })
 
 onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
@@ -485,16 +495,63 @@ function chain() {
   return editor.value!.chain().focus()
 }
 
+/*
+ * 链接插入/编辑：原来是 window.prompt——原生弹窗样式与站点割裂、且在被
+ * window.open 拦截策略干扰时表现不一致。这里换成行内小对话框：Esc 取消、
+ * Enter 确认、留空移除链接；打开时全选已有值方便直接覆盖。
+ */
+const linkDialogOpen = ref(false)
+const linkDraft = ref('')
+const linkInput = ref<HTMLInputElement>()
+let linkResolved: ((url: string | null) => void) | null = null
+
 function addLink() {
-  if (!editor.value) return
+  if (!editor.value || linkDialogOpen.value) return
   const previous = editor.value.getAttributes('link').href as string | undefined
-  const url = window.prompt('链接地址（留空则移除链接）', previous ?? 'https://')
-  if (url === null) return
-  if (url === '' || url === 'https://') {
-    chain().extendMarkRange('link').unsetLink().run()
+  linkDraft.value = previous && previous !== 'https://' ? previous : 'https://'
+  linkDialogOpen.value = true
+  linkResolved = (url) => {
+    linkDialogOpen.value = false
+    linkResolved = null
+    if (url === null) return
+    if (url === '' || url === 'https://') {
+      chain().extendMarkRange('link').unsetLink().run()
+      return
+    }
+    chain().extendMarkRange('link').setLink({ href: url }).run()
+  }
+  void nextTick(() => {
+    linkInput.value?.select()
+  })
+}
+
+function resolveLink() {
+  linkResolved?.(linkDraft.value.trim())
+}
+
+function cancelLink() {
+  linkResolved?.(null)
+}
+
+function onLinkDialogKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape') {
+    event.stopPropagation()
+    cancelLink()
+  }
+}
+
+/** tablist 的方向键约定：←/→ 在富文本与源码间切换，Home/End 跳到两端 */
+function onModeTabKeydown(event: KeyboardEvent) {
+  const keys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End']
+  if (!keys.includes(event.key)) return
+  event.preventDefault()
+  const target = event.key === 'Home' ? 'rich' : event.key === 'End' ? 'source' : undefined
+  if (target) {
+    mode.value = target
     return
   }
-  chain().extendMarkRange('link').setLink({ href: url }).run()
+  const forward = event.key === 'ArrowRight' || event.key === 'ArrowDown'
+  mode.value = forward ? 'source' : 'rich'
 }
 
 interface ToolDef {
@@ -668,7 +725,7 @@ function isDisabled(tool: ToolDef): boolean {
           <span class="bar-count"> · {{ wordCount }} 字</span>
         </p>
         <div class="bar-actions">
-          <div class="mode-switch" role="tablist" aria-label="编辑模式">
+          <div class="mode-switch" role="tablist" aria-label="编辑模式" @keydown="onModeTabKeydown">
             <button
               class="mode-btn"
               type="button"
@@ -724,10 +781,23 @@ function isDisabled(tool: ToolDef): boolean {
       </header>
 
       <div class="meta">
-        <input v-model="title" class="field title-field" placeholder="标题" aria-label="标题" />
+        <input
+          ref="titleField"
+          v-model="title"
+          class="field title-field"
+          placeholder="标题"
+          aria-label="标题"
+          autocomplete="off"
+        />
         <div class="meta-row">
-          <input v-model="summary" class="field" placeholder="摘要（可选，会显示在博客列表）" aria-label="摘要" />
-          <input v-model="tagsText" class="field" placeholder="标签，用逗号分隔" aria-label="标签" />
+          <input
+            v-model="summary"
+            class="field"
+            placeholder="摘要（可选，会显示在博客列表）"
+            aria-label="摘要"
+            autocomplete="off"
+          />
+          <input v-model="tagsText" class="field" placeholder="标签，用逗号分隔" aria-label="标签" autocomplete="off" />
         </div>
       </div>
 
@@ -846,6 +916,34 @@ function isDisabled(tool: ToolDef): boolean {
         </div>
       </div>
     </template>
+
+    <!-- 链接编辑小对话框：替代 window.prompt（原生弹窗与站点视觉割裂、焦点不可管） -->
+    <Teleport to="body">
+      <Transition name="dialog">
+        <div v-if="linkDialogOpen" class="link-scrim" @click.self="cancelLink">
+          <div class="link-dialog" role="dialog" aria-modal="true" aria-label="编辑链接" @keydown="onLinkDialogKeydown">
+            <label class="link-label" for="link-dialog-input">链接地址</label>
+            <input
+              id="link-dialog-input"
+              ref="linkInput"
+              v-model="linkDraft"
+              class="link-input"
+              type="url"
+              placeholder="https://"
+              @keydown.enter.prevent="resolveLink"
+            />
+            <p class="link-hint">清空并确认可移除已有链接</p>
+            <div class="link-actions">
+              <button class="btn btn-ghost btn-sm" type="button" @click="cancelLink">取消</button>
+              <button v-if="linkDraft === ''" class="btn btn-danger btn-sm" type="button" @click="resolveLink">
+                移除链接
+              </button>
+              <button v-else class="btn btn-primary btn-sm" type="button" @click="resolveLink">应用</button>
+            </div>
+          </div>
+        </div>
+      </Transition>
+    </Teleport>
   </section>
 </template>
 
@@ -1259,5 +1357,73 @@ function isDisabled(tool: ToolDef): boolean {
     gap: var(--space-2);
     width: 100%;
   }
+}
+
+/* ───────── 链接编辑对话框（替代 window.prompt） ───────── */
+.link-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  background: var(--scrim);
+  backdrop-filter: blur(2px);
+}
+
+.link-dialog {
+  width: min(420px, 100%);
+  padding: var(--space-5);
+  background: var(--paper);
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  box-shadow: var(--lift-3);
+}
+
+.link-label {
+  display: block;
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+  margin-bottom: var(--space-2);
+}
+
+.link-input {
+  width: 100%;
+  height: 38px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+
+.link-input:focus {
+  outline: none;
+  border-color: var(--pen);
+}
+
+.link-hint {
+  margin-top: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--ink-3);
+}
+
+.link-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.dialog-enter-active,
+.dialog-leave-active {
+  transition: opacity var(--dur-2) var(--ease-soft);
+}
+
+.dialog-enter-from,
+.dialog-leave-to {
+  opacity: 0;
 }
 </style>

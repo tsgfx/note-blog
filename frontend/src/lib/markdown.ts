@@ -1,10 +1,7 @@
 import MarkdownIt from 'markdown-it'
-import katexPlugin from '@traptitech/markdown-it-katex'
-// KaTeX 样式跟渲染链一起按需加载：谁用到 markdown.ts 谁才付这份 CSS。
-// 覆盖规则写在 style.css 里且选择器更具体（.prose .katex 高于 .katex），
-// 所以不再依赖「先于 style.css 加载」的先后顺序。
-import 'katex/dist/katex.min.css'
 import hljs from 'highlight.js/lib/common'
+import { notify } from './feedback'
+import { writeClipboard } from './codecopy'
 
 const md = new MarkdownIt({
   html: false,
@@ -12,20 +9,42 @@ const md = new MarkdownIt({
 })
 
 /**
- * 数学公式。笔记里大量出现 `$x_i$` 行内式和 `$$...$$` 独立式，
- * 不加这一步它们会原样显示成美元符号加反斜杠（KL 散度、MOE 那几篇尤其密）。
+ * 数学公式插件按需加载。
  *
- * <p>`throwOnError: false`：公式写错时 KaTeX 会把源码染红输出来，
- * 只坏那一条公式；设成 true 会抛异常，整个页面白屏——一篇长文里有个手滑的
- * 反斜杠不值得让读者看不到正文。
+ * <p>KaTeX（JS + CSS 约 350 kB）跟 markdown-it-katex 一起打进同一个异步 chunk。
+ * 库里大部分公开文章没有公式——只有检测到 `$` 时才拉这一块，无公式文章的
+ * 阅读首包直接省掉。`renderMarkdown` 保持同步：调用方渲染含公式的内容前先
+ * `await ensureKatex()`（详情页在 load 里做）；流式场景（问答）允许插件
+ * 到位前的首帧先显示原始 `$...$`，下一个增量帧自动补上公式排版。
  *
- * <p>插件自带的 `katex` 版本必须和 `import 'katex/dist/katex.min.css'`
- * 的版本一致，否则类名对不上、公式排版会乱（0.16.x 与 0.19.x 混装踩过）。
+ * <p>插件自带的 `katex` 版本必须和 CSS 版本一致（动态 import 同源拉取，天然一致），
+ * 否则类名对不上、公式排版会乱（0.16.x 与 0.19.x 混装踩过）。
  */
-md.use(katexPlugin, {
-  throwOnError: false,
-  strict: false,
-})
+let katexPromise: Promise<void> | null = null
+
+export function ensureKatex(): Promise<void> {
+  if (!katexPromise) {
+    katexPromise = Promise.all([import('@traptitech/markdown-it-katex'), import('katex/dist/katex.min.css')])
+      .then(([plugin]) => {
+        md.use(plugin.default, {
+          throwOnError: false,
+          strict: false,
+        })
+      })
+      .catch(() => {
+        // 加载失败就按无插件渲染：公式原样显示为文字，不该让整篇白屏
+        katexPromise = null
+      })
+  }
+  return katexPromise
+}
+
+const MATH_RE = /\$\$[\s\S]+?\$\$|\$[^$\n]+?\$/
+
+/** 内容里是否有公式（与 markdown-it-katex 的界定符一致，只认 $ 与 $$）。 */
+export function hasMath(source: string): boolean {
+  return MATH_RE.test(source)
+}
 
 // 代码块渲染成 macOS 窗口样式：标题栏（三个圆点、语言名、复制按钮）+ 代码区。
 const LANGUAGE_ALIAS: Record<string, string> = { shell: 'bash', sh: 'bash', zsh: 'bash', console: 'bash' }
@@ -140,9 +159,36 @@ export function buildOutline(root: HTMLElement): OutlineItem[] {
     used.set(base, count + 1)
     const id = count === 0 ? base : `${base}-${count}`
     el.id = id
+    // 悬停锚点：读者可以把某一节链接发给别人（路由 hash 定位已支持）。
+    // 锚点插在标题文字前，深链共享时不用先打开大纲。
+    if (!el.querySelector('.heading-anchor')) {
+      const anchor = document.createElement('a')
+      anchor.className = 'heading-anchor'
+      anchor.href = `#${id}`
+      anchor.setAttribute('aria-label', `复制小节链接：${text}`)
+      anchor.textContent = '§'
+      anchor.addEventListener('click', (event) => {
+        event.preventDefault()
+        copyHeadingLink(anchor, id)
+      })
+      el.prepend(anchor)
+    }
     items.push({ id, level: Number(el.tagName.slice(1)), text })
   })
   return items
+}
+
+/** 复制小节链接：不带 keyword 等瞬态 query；结果用全局 toast 反馈（aria-live）。 */
+function copyHeadingLink(anchor: HTMLAnchorElement, id: string) {
+  const url = new URL(window.location.href)
+  url.hash = id
+  void writeClipboard(url.toString()).then((ok) => {
+    notify(ok ? '小节链接已复制' : '复制失败，请手动复制地址栏链接', ok ? 'success' : 'error')
+    // 复制后顺手把 hash 落到地址栏，刷新/分享都保留定位
+    history.replaceState(null, '', url.toString())
+    anchor.classList.add('is-copied')
+    window.setTimeout(() => anchor.classList.remove('is-copied'), 1200)
+  })
 }
 
 /**

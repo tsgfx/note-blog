@@ -40,6 +40,8 @@
   --code-bg: #efece2;
   --code-bar: #e6e2d6;
   --code-border: #d8d2c3;
+  /* 浅色下 --ink-3 对代码底已是 4.9:1，直接沿用 */
+  --code-dim: var(--ink-3);
 
   /* 层次与动效 */
   --row-hover: rgba(26, 24, 21, 0.04);
@@ -123,6 +125,9 @@
   --code-bg: #1a1a18;
   --code-bar: #222220;
   --code-border: #30302c;
+  /* 代码块里的弱化文字（注释、语言标签）。--ink-3 (#847e70) 在代码底 #1a1a18
+     上只有 4.32:1，13px 的注释读着费劲；提亮到 5.4:1 以上。 */
+  --code-dim: #948d7e;
 
   --row-hover: rgba(236, 231, 220, 0.05);
   --row-active: rgba(214, 106, 78, 0.14);
@@ -218,11 +223,14 @@ a:hover {
 
 h1,
 h2,
-h3 {
+h3,
+h4 {
   margin: 0;
   font-family: var(--font-serif);
   font-weight: 600;
   line-height: 1.25;
+  /* 标题用最浓的墨：正文是 --ink-2（第二层），只靠字号撑层级在深色下会糊成一色 */
+  color: var(--ink);
 }
 
 p {
@@ -586,7 +594,9 @@ body::before {
   font-family: var(--font-serif);
   font-size: var(--text-read);
   line-height: 1.95;
-  color: var(--ink);
+  /* 正文用第二层墨；标题（.prose h1-h4 继承全局 h1 规则的 --ink）比正文浓一档，
+     长文里靠字重+字色双通道分层。首段首字下沉不受影响。 */
+  color: var(--ink-2);
   max-width: var(--measure);
   overflow-wrap: anywhere;
 }
@@ -645,6 +655,38 @@ body::before {
 }
 .prose h4 {
   font-size: 17px;
+}
+
+/* 悬停小节锚点：平时隐形，悬停标题时在行首浮出 §；点击复制带 hash 的链接 */
+.prose .heading-anchor {
+  position: absolute;
+  left: -0.85em;
+  top: 0.12em;
+  padding: 0 0.25em;
+  color: var(--pen);
+  text-decoration: none;
+  opacity: 0;
+  transition: opacity var(--dur-1) var(--ease-soft);
+}
+
+/* 触屏没有悬停：一直淡显，保证移动端也能拿到小节链接 */
+@media (hover: none) {
+  .prose .heading-anchor {
+    opacity: 0.45;
+  }
+}
+
+.prose h1:hover .heading-anchor,
+.prose h2:hover .heading-anchor,
+.prose h3:hover .heading-anchor,
+.prose h4:hover .heading-anchor,
+.prose .heading-anchor:focus-visible,
+.prose .heading-anchor.is-copied {
+  opacity: 1;
+}
+
+.prose .heading-anchor.is-copied {
+  color: var(--ok);
 }
 
 .prose > :first-child {
@@ -813,7 +855,7 @@ body::before {
 
 .code-lang {
   font-size: 12px;
-  color: var(--ink-3);
+  color: var(--code-dim);
   letter-spacing: 0.02em;
   text-align: center;
 }
@@ -908,7 +950,7 @@ body::before {
 }
 .hljs-comment,
 .hljs-quote {
-  color: var(--ink-3);
+  color: var(--code-dim);
   font-style: italic;
 }
 .hljs-number,

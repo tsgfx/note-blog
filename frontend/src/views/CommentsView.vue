@@ -9,7 +9,7 @@ import {
   type AdminComment,
 } from '../api/comments'
 import LoadingRows from '../components/LoadingRows.vue'
-import { notify } from '../lib/feedback'
+import { confirmAction, notify } from '../lib/feedback'
 
 const comments = ref<AdminComment[]>([])
 const page = ref(0)
@@ -95,8 +95,13 @@ async function toggle(item: AdminComment) {
 }
 
 async function remove(item: AdminComment) {
-  // 删除不可撤销，二次确认
-  const ok = window.confirm(`确定永久删除这条评论？删除后无法恢复。\n\n${item.content.slice(0, 80)}`)
+  // 删除不可撤销，二次确认（复用全局 ConfirmHost：样式与站点一致、焦点受管）
+  const ok = await confirmAction({
+    title: '永久删除这条评论？',
+    message: `${item.content.slice(0, 80)}\n\n删除后无法恢复。`,
+    confirmText: '永久删除',
+    danger: true,
+  })
   if (!ok) return
   busyId.value = item.id
   try {

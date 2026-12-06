@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { notify } from '../lib/feedback'
 
 const props = defineProps<{
@@ -16,6 +16,14 @@ const emit = defineEmits<{
 type CardTheme = 'paper' | 'sage' | 'night'
 const theme = ref<CardTheme>('paper')
 const isGenerating = ref(false)
+
+/*
+ * 焦点管理：打开时焦点移入对话框（第一个可聚焦元素），Tab 在弹窗内循环，
+ * 关闭时归还给划词气泡的「生成金句卡片」按钮——气泡此刻还悬在选区上方。
+ */
+const dialogEl = ref<HTMLElement>()
+const closeButton = ref<HTMLButtonElement>()
+let lastTrigger: HTMLElement | null = null
 
 const currentUrl = computed(() => {
   if (typeof window === 'undefined') return ''
@@ -37,13 +45,42 @@ function handleKeydown(e: KeyboardEvent) {
   }
 }
 
+function trapFocus(e: KeyboardEvent) {
+  if (e.key !== 'Tab' || !dialogEl.value) return
+  const focusables = dialogEl.value.querySelectorAll<HTMLElement>(
+    'button, [href], input, [tabindex]:not([tabindex="-1"])',
+  )
+  if (!focusables.length) return
+  const first = focusables[0]
+  const last = focusables[focusables.length - 1]
+  if (e.shiftKey && document.activeElement === first) {
+    e.preventDefault()
+    last.focus()
+  } else if (!e.shiftKey && document.activeElement === last) {
+    e.preventDefault()
+    first.focus()
+  }
+}
+
 watch(
   () => props.open,
-  (val) => {
+  async (val, wasOpen) => {
     if (val) {
+      lastTrigger = document.activeElement as HTMLElement | null
       window.addEventListener('keydown', handleKeydown)
+      await nextTick()
+      closeButton.value?.focus()
     } else {
       window.removeEventListener('keydown', handleKeydown)
+      if (wasOpen) {
+        // 气泡按钮在弹窗打开的同一刻就被移除（openQuoteModal 清掉 quoteBtnPos），
+        // lastTrigger 必然已从 DOM 脱离——focus() 会静默失败落到 body。
+        // 归还目标改为正文容器（tabindex=-1 的读入起点），键盘/读屏回到文章开头。
+        const fallback = document.querySelector<HTMLElement>('.prose')
+        const target = lastTrigger && lastTrigger.isConnected ? lastTrigger : fallback
+        target?.focus()
+        lastTrigger = null
+      }
     }
   },
 )
@@ -258,12 +295,19 @@ function downloadCanvas(canvas: HTMLCanvasElement) {
 
 <template>
   <div v-if="open" class="share-modal-backdrop" @click.self="close">
-    <div class="share-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="share-modal-title">
+    <div
+      ref="dialogEl"
+      class="share-modal-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="share-modal-title"
+      @keydown="trapFocus"
+    >
       <header class="share-modal-head">
         <h3 id="share-modal-title" class="share-modal-title">
           <span class="sparkle" aria-hidden="true">✦</span> 生成金句分享卡片
         </h3>
-        <button class="share-modal-close" type="button" aria-label="关闭" @click="close">×</button>
+        <button ref="closeButton" class="share-modal-close" type="button" aria-label="关闭" @click="close">×</button>
       </header>
 
       <div class="share-modal-body">

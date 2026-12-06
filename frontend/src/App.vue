@@ -125,6 +125,8 @@ function signOut() {
             class="btn btn-ghost btn-sm btn-ask-trigger"
             type="button"
             :class="{ 'btn-ask-active': isOpen }"
+            :aria-expanded="isOpen"
+            aria-haspopup="dialog"
             title="问你的笔记 (Cmd+J / Ctrl+J)"
             @click="toggleDrawer"
           >
@@ -185,6 +187,8 @@ function signOut() {
             class="btn btn-ghost btn-sm btn-ask-trigger"
             type="button"
             :class="{ 'btn-ask-active': isOpen }"
+            :aria-expanded="isOpen"
+            aria-haspopup="dialog"
             title="问这座博客里的文章"
             @click="toggleDrawer"
           >

@@ -24,7 +24,7 @@ import CommentList from '../components/CommentList.vue'
 import SiteFoot from '../components/SiteFoot.vue'
 import SealMark from '../components/SealMark.vue'
 import ShareQuoteModal from '../components/ShareQuoteModal.vue'
-import { buildOutline, renderMarkdown, type OutlineItem } from '../lib/markdown'
+import { buildOutline, ensureKatex, hasMath, renderMarkdown, type OutlineItem } from '../lib/markdown'
 import { notify } from '../lib/feedback'
 import { openDrawer } from '../lib/askState'
 import { applyArticleSeo, plainText } from '../lib/seo'
@@ -124,6 +124,11 @@ async function load() {
       rememberReadingHistory(note.value.slug)
       // 公开文章用文章自己的标题与摘要：标签页、浏览器历史、分享预览才认得出来
       applyArticleSeo(note.value.title, note.value.summary || plainText(note.value.contentMd))
+    }
+    // 含公式的文章要等 KaTeX 插件到位再渲染，否则第一屏就是一串 $ 原文；
+    // 无公式文章这个 import 命中已缓存的 promise（或根本不发起），不付下载成本
+    if (note.value && hasMath(note.value.contentMd)) {
+      await ensureKatex()
     }
   } catch (e) {
     error.value = e instanceof Error ? e.message : String(e)
@@ -575,7 +580,14 @@ onBeforeUnmount(() => {
         </div>
 
         <div class="reader-body" :class="{ 'has-outline': showOutline }">
-          <article ref="article" class="prose" v-html="html" @click="onArticleClick" @keydown="onArticleKeydown" />
+          <article
+            ref="article"
+            class="prose"
+            tabindex="-1"
+            v-html="html"
+            @click="onArticleClick"
+            @keydown="onArticleKeydown"
+          />
 
           <nav v-if="showOutline" class="outline" aria-label="文章大纲">
             <p class="outline-title">大纲</p>
@@ -586,6 +598,7 @@ onBeforeUnmount(() => {
               :class="{ 'is-active': activeId === item.id }"
               :style="{ paddingLeft: `${(item.level - 1) * 12}px` }"
               type="button"
+              :aria-current="activeId === item.id ? 'true' : undefined"
               @click="jump(item)"
             >
               {{ item.text }}

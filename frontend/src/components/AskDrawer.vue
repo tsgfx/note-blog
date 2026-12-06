@@ -2,7 +2,12 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import type { SearchResult } from '../api/notes'
-import { renderMarkdown } from '../lib/markdown'
+import { ensureKatex, renderMarkdown } from '../lib/markdown'
+
+// 问答的答案常带公式：抽屉一挂载就预取 KaTeX 插件（与文章页共享同一个缓存的
+// promise），首个增量帧到达前基本已就绪；没赶上就让那一帧先显示 $ 原文，
+// 后续帧自动补上排版
+void ensureKatex()
 import {
   ask,
   busy,
@@ -52,6 +57,30 @@ const drawerResize = createResizableWidth({
     else document.documentElement.style.setProperty('--ask-drawer-w', `${width}px`)
   },
 })
+
+/*
+ * 对话框语义：抽屉盖住右侧主内容（窄屏还带全屏遮罩），对读屏与键盘就是一张 dialog。
+ * 打开时焦点移入输入框，Tab 在抽屉内循环；关闭时焦点还给顶栏的「问答」触发按钮
+ * （登录/游客两个分支同时只渲染一个，querySelector 拿到的就是当前那个）。
+ */
+const drawerEl = ref<HTMLElement>()
+
+function trapDrawerFocus(event: KeyboardEvent) {
+  if (event.key !== 'Tab' || !drawerEl.value) return
+  const focusables = drawerEl.value.querySelectorAll<HTMLElement>(
+    'button, [href], textarea, input, [tabindex]:not([tabindex="-1"])',
+  )
+  if (!focusables.length) return
+  const first = focusables[0]
+  const last = focusables[focusables.length - 1]
+  if (event.shiftKey && document.activeElement === first) {
+    event.preventDefault()
+    last.focus()
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault()
+    first.focus()
+  }
+}
 
 function onResizeDown(e: PointerEvent) {
   drawerResize.pointerDown(e)
@@ -104,12 +133,15 @@ watch(html, async () => {
   scrollBottom()
 })
 
-watch(isOpen, async (open) => {
+watch(isOpen, async (open, wasOpen) => {
   if (open) {
     await nextTick()
     autoGrow()
     scrollBottom()
     inputEl.value?.focus()
+  } else if (wasOpen) {
+    // 关闭时把焦点还给顶栏的「问答」按钮，键盘用户不至于丢回页首
+    document.querySelector<HTMLElement>('.btn-ask-trigger')?.focus()
   }
 })
 
@@ -165,7 +197,14 @@ onBeforeUnmount(() => {
   <Teleport to="body">
     <Transition name="drawer">
       <div v-if="isOpen" class="ask-drawer-scrim" @click.self="closeDrawer">
-        <aside class="ask-drawer" aria-label="问你的笔记">
+        <aside
+          ref="drawerEl"
+          class="ask-drawer"
+          role="dialog"
+          aria-modal="true"
+          aria-label="问你的笔记"
+          @keydown="trapDrawerFocus"
+        >
           <!-- 左缘宽度拖拽把手（宽屏才有；双击恢复默认宽度） -->
           <div
             class="drawer-resize-handle"
