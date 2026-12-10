@@ -1,0 +1,15 @@
+#!/bin/sh
+# 只校验本次暂存的 frontend 文件：CI 上的 Prettier 红叉大多来自漏跑格式化。
+# 安装：git config core.hooksPath .githooks（或执行 sh scripts/install-git-hooks.sh）
+set -e
+staged=$(git diff --cached --name-only --diff-filter=ACMR | grep -E '^frontend/.*\.(ts|tsx|js|mjs|vue|css|json|md)$' || true)
+[ -z "$staged" ] && exit 0
+cd frontend
+# 去掉 frontend/ 前缀，Prettier 在 frontend 目录下查找配置
+printf '%s\n' "$staged" | sed 's#^frontend/##' | while IFS= read -r f; do
+  [ -f "$f" ] || continue
+  npx --no-install prettier --check "$f" >/dev/null 2>&1 || {
+    echo "pre-commit: $f 未通过 Prettier，先运行 (cd frontend && npx prettier --write '$f')" >&2
+    exit 1
+  }
+done
