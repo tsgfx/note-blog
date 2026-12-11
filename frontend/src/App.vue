@@ -111,13 +111,9 @@ function signOut() {
       <nav v-if="signedIn" class="nav" aria-label="主导航">
         <RouterLink to="/notes">笔记</RouterLink>
         <RouterLink to="/blog">文章</RouterLink>
-        <RouterLink :to="{ path: '/', hash: '#focus' }">项目</RouterLink>
-        <RouterLink :to="{ path: '/', hash: '#track' }">关于</RouterLink>
       </nav>
       <nav v-else class="nav" aria-label="主导航">
         <RouterLink to="/blog">文章</RouterLink>
-        <RouterLink :to="{ path: '/', hash: '#focus' }">项目</RouterLink>
-        <RouterLink :to="{ path: '/', hash: '#track' }">关于</RouterLink>
       </nav>
 
       <div class="topbar-actions">
