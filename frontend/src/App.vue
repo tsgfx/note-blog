@@ -252,7 +252,10 @@ function signOut() {
   border-color: var(--pen-soft);
   background: var(--paper);
   font-weight: 500;
-  transition: all var(--dur-1) var(--ease-soft);
+  transition:
+    color var(--dur-1) var(--ease-soft),
+    border-color var(--dur-1) var(--ease-soft),
+    background-color var(--dur-1) var(--ease-soft);
 }
 
 .btn-ask-trigger:hover,
@@ -401,7 +404,10 @@ function signOut() {
   color: var(--paper);
   font-weight: 500;
   box-shadow: 0 1px 0 rgba(0, 0, 0, 0.08);
-  transition: all var(--dur-1) var(--ease-soft);
+  transition:
+    background-color var(--dur-1) var(--ease-soft),
+    border-color var(--dur-1) var(--ease-soft),
+    color var(--dur-1) var(--ease-soft);
 }
 
 .btn-quick-capture:hover {

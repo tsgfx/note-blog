@@ -162,7 +162,10 @@ async function handleSaveAndContinue() {
                 v-model="title"
                 class="capture-title-input"
                 type="text"
-                placeholder="标题（留空自动使用第一行或时间戳）"
+                name="quick-capture-title"
+                autocomplete="off"
+                aria-label="闪念标题"
+                placeholder="标题（留空自动使用第一行或时间戳）…"
                 maxlength="100"
               />
             </div>
@@ -172,6 +175,9 @@ async function handleSaveAndContinue() {
               ref="textareaRef"
               v-model="content"
               class="capture-textarea"
+              name="quick-capture-content"
+              autocomplete="off"
+              aria-label="闪念正文"
               placeholder="记录突发奇想、待整理资料或代码片段…&#10;无需担心格式，随时记下"
               rows="8"
               @input="autoGrow"
@@ -189,6 +195,7 @@ async function handleSaveAndContinue() {
                   type="button"
                   class="tag-chip"
                   :class="{ 'tag-chip-active': tags.includes(preset) }"
+                  :aria-pressed="tags.includes(preset)"
                   @click="toggleTag(preset)"
                 >
                   #{{ preset }}
@@ -198,6 +205,7 @@ async function handleSaveAndContinue() {
                   :key="custom"
                   type="button"
                   class="tag-chip tag-chip-active"
+                  :aria-pressed="true"
                   @click="toggleTag(custom)"
                 >
                   #{{ custom }} ✕
@@ -207,7 +215,10 @@ async function handleSaveAndContinue() {
                     v-model="newTagInput"
                     class="tag-chip-input"
                     type="text"
-                    placeholder="新标签"
+                    name="quick-capture-new-tag"
+                    autocomplete="off"
+                    aria-label="新标签"
+                    placeholder="新标签…"
                     autofocus
                     @keydown.enter.prevent="handleAddCustomTag"
                     @blur="handleAddCustomTag"
@@ -363,6 +374,7 @@ async function handleSaveAndContinue() {
   flex-direction: column;
   gap: var(--space-3);
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .capture-title-wrap {
@@ -443,7 +455,10 @@ async function handleSaveAndContinue() {
   font-size: 11px;
   color: var(--ink-2);
   cursor: pointer;
-  transition: all var(--dur-1) var(--ease-soft);
+  transition:
+    color var(--dur-1) var(--ease-soft),
+    border-color var(--dur-1) var(--ease-soft),
+    background-color var(--dur-1) var(--ease-soft);
 }
 
 .tag-chip:hover {

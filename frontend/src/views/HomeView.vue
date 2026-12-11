@@ -390,6 +390,7 @@ function linkKind(href?: string): 'none' | 'external' | 'raw' | 'internal' {
   letter-spacing: 0.1em;
   line-height: 1.12;
   color: var(--ink);
+  text-wrap: balance;
 }
 
 /* 名字下的一笔淡朱横画：起笔重、收笔轻 */
@@ -611,6 +612,7 @@ function linkKind(href?: string): 'none' | 'external' | 'raw' | 'internal' {
   font-size: var(--text-h3);
   font-weight: 600;
   letter-spacing: 0.1em;
+  text-wrap: balance;
 }
 
 /* ───────── 卡片 ───────── */
@@ -699,7 +701,8 @@ function linkKind(href?: string): 'none' | 'external' | 'raw' | 'internal' {
   animation: marquee 40s linear infinite;
 }
 
-.tools:hover .tools-track {
+.tools:hover .tools-track,
+.tools:focus-within .tools-track {
   animation-play-state: paused;
 }
 
@@ -721,6 +724,23 @@ function linkKind(href?: string): 'none' | 'external' | 'raw' | 'internal' {
 @keyframes marquee {
   to {
     transform: translateX(-50%);
+  }
+}
+
+/* 触屏没有 hover：不自动滚动，改成可横向滑动的静态标签带 */
+@media (hover: none) {
+  .tools {
+    mask-image: none;
+  }
+
+  .tools-track {
+    width: auto;
+    overflow-x: auto;
+    animation: none;
+  }
+
+  .tools-run[aria-hidden='true'] {
+    display: none;
   }
 }
 
