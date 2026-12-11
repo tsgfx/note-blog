@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import { inferQuickCaptureTitle } from '../lib/quickCaptureTitle'
 import {
   clearDraft,
   closeQuickCapture,
   content,
   isOpen,
   PRESET_TAGS,
+  restoredDraft,
   saving,
   showTitleInput,
   submitQuickCapture,
@@ -15,31 +17,72 @@ import {
 } from '../lib/quickCaptureState'
 
 const router = useRouter()
+const dialogEl = ref<HTMLElement>()
 const textareaRef = ref<HTMLTextAreaElement>()
 const newTagInput = ref('')
 const addingTag = ref(false)
+/** 打开前的焦点，关闭时归还——不还的话键盘用户会掉回 body */
+let lastActive: HTMLElement | null = null
 
 const customTags = computed(() => tags.value.filter((t) => !PRESET_TAGS.includes(t)))
+/** 标题留空时会自动取第一行/时间戳；把这条规则显式展示出来，用户才知道会存成什么 */
+const previewTitle = computed(() => (content.value.trim() ? inferQuickCaptureTitle(content.value, title.value) : ''))
 
 watch(isOpen, async (open) => {
   if (open) {
+    lastActive = document.activeElement as HTMLElement | null
     await nextTick()
     textareaRef.value?.focus()
+    autoGrow()
+  } else if (lastActive) {
+    lastActive.focus?.()
+    lastActive = null
   }
 })
 
+function focusables(): HTMLElement[] {
+  if (!dialogEl.value) return []
+  return Array.from(
+    dialogEl.value.querySelectorAll<HTMLElement>(
+      'button:not([disabled]), input:not([disabled]), textarea:not([disabled]), a[href]',
+    ),
+  )
+}
+
 function onKeydown(event: KeyboardEvent) {
-  if (!isOpen.value) return
+  if (!isOpen.value || event.isComposing) return
   if (event.key === 'Escape') {
+    event.preventDefault()
     closeQuickCapture()
   } else if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
     event.preventDefault()
     void handleSave()
+  } else if (event.key === 'Tab') {
+    const list = focusables()
+    if (!list.length) return
+    const first = list[0]!
+    const last = list[list.length - 1]!
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault()
+      last.focus()
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault()
+      first.focus()
+    }
   }
 }
 
 onMounted(() => window.addEventListener('keydown', onKeydown))
 onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
+
+/** 输入框随内容长高：短的一屏够用，长的自动撑到约半屏再内部滚动 */
+function autoGrow() {
+  const el = textareaRef.value
+  if (!el) return
+  el.style.height = 'auto'
+  const max = Math.round(window.innerHeight * 0.52)
+  el.style.height = `${Math.min(el.scrollHeight, Math.max(max, 220))}px`
+}
 
 function toggleTag(tag: string) {
   const idx = tags.value.indexOf(tag)
@@ -68,18 +111,35 @@ async function handleSave() {
 async function handleSaveAndEdit() {
   await submitQuickCapture({ router, navigateToEdit: true })
 }
+
+async function handleSaveAndContinue() {
+  const note = await submitQuickCapture({ router, keepOpen: true })
+  if (note && isOpen.value) {
+    await nextTick()
+    textareaRef.value?.focus()
+    autoGrow()
+  }
+}
 </script>
 
 <template>
   <Teleport to="body">
     <Transition name="capture-anim">
       <div v-if="isOpen" class="capture-scrim" @click.self="closeQuickCapture">
-        <div class="capture-dialog" role="dialog" aria-modal="true" aria-labelledby="capture-title">
+        <div
+          ref="dialogEl"
+          class="capture-dialog"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="capture-title"
+          aria-describedby="capture-desc"
+        >
           <header class="capture-head">
             <div class="capture-title-group">
               <span class="capture-icon" aria-hidden="true">⚡</span>
               <h2 id="capture-title" class="capture-title">记闪念</h2>
-              <span class="capture-subtitle">随时捕捉灵感，默认存为草稿</span>
+              <span v-if="restoredDraft" class="capture-restored" title="上次关闭时自动保存的草稿">已恢复草稿</span>
+              <span id="capture-desc" class="capture-subtitle">随手记下，默认存为草稿</span>
             </div>
             <div class="capture-head-actions">
               <button
@@ -107,14 +167,17 @@ async function handleSaveAndEdit() {
               />
             </div>
 
-            <!-- 正文多行输入 -->
+            <!-- 正文多行输入：随内容长高 -->
             <textarea
               ref="textareaRef"
               v-model="content"
               class="capture-textarea"
               placeholder="记录突发奇想、待整理资料或代码片段…&#10;无需担心格式，随时记下"
-              rows="6"
+              rows="8"
+              @input="autoGrow"
             ></textarea>
+
+            <p v-if="previewTitle" class="capture-preview" :title="previewTitle">将保存为「{{ previewTitle }}」</p>
 
             <!-- 快捷标签区 -->
             <div class="capture-tags-row">
@@ -160,10 +223,19 @@ async function handleSaveAndEdit() {
               <button v-if="!showTitleInput" type="button" class="capture-btn-text" @click="showTitleInput = true">
                 + 自定义标题
               </button>
-              <span v-else class="capture-meta-text">{{ content.length }} 字</span>
-              <span class="shortcut-tip">Cmd+Enter 保存</span>
+              <span class="capture-meta-text">{{ content.length }} 字</span>
+              <span class="shortcut-tip">⌘/Ctrl+Enter 保存 · Esc 关闭</span>
             </div>
             <div class="capture-footer-right">
+              <button
+                type="button"
+                class="btn btn-ghost btn-sm"
+                :disabled="saving || !content.trim()"
+                title="保存后清空，继续记下一条"
+                @click="handleSaveAndContinue"
+              >
+                保存并继续
+              </button>
               <button
                 type="button"
                 class="btn btn-ghost btn-sm"
@@ -201,7 +273,8 @@ async function handleSaveAndEdit() {
 }
 
 .capture-dialog {
-  width: min(540px, 100%);
+  width: min(720px, 100%);
+  max-height: min(88vh, 900px);
   background: var(--paper);
   border: 1px solid var(--hairline);
   border-radius: var(--radius-md, 10px);
@@ -227,6 +300,7 @@ async function handleSaveAndEdit() {
   display: flex;
   align-items: baseline;
   gap: var(--space-2);
+  min-width: 0;
 }
 
 .capture-icon {
@@ -242,15 +316,29 @@ async function handleSaveAndEdit() {
   color: var(--ink);
 }
 
+.capture-restored {
+  flex: none;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--pen-soft);
+  color: var(--pen-ink, var(--pen));
+  font-size: 11px;
+  font-weight: 500;
+}
+
 .capture-subtitle {
   font-size: var(--text-xs);
   color: var(--ink-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .capture-head-actions {
   display: flex;
   align-items: center;
   gap: var(--space-3);
+  flex: none;
 }
 
 .capture-close-btn {
@@ -274,6 +362,7 @@ async function handleSaveAndEdit() {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+  overflow-y: auto;
 }
 
 .capture-title-wrap {
@@ -299,16 +388,15 @@ async function handleSaveAndEdit() {
 
 .capture-textarea {
   width: 100%;
-  padding: 10px 12px;
-  font-size: var(--text-sm);
-  line-height: 1.6;
+  padding: 14px 16px;
+  font-size: var(--text-md);
+  line-height: 1.75;
   border: 1px solid var(--hairline);
   border-radius: var(--radius-sm, 6px);
   background: var(--paper);
   color: var(--ink);
-  resize: vertical;
-  min-height: 120px;
-  max-height: 380px;
+  resize: none;
+  min-height: 240px;
   outline: none;
   font-family: inherit;
   transition: border-color var(--dur-1) var(--ease-soft);
@@ -316,6 +404,15 @@ async function handleSaveAndEdit() {
 
 .capture-textarea:focus {
   border-color: var(--pen);
+}
+
+.capture-preview {
+  margin-top: -4px;
+  color: var(--ink-3);
+  font-size: var(--text-xs);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .capture-tags-row {
@@ -385,6 +482,7 @@ async function handleSaveAndEdit() {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
   border-top: 1px solid var(--hairline);
   background: var(--paper-warm, var(--paper));
@@ -394,12 +492,14 @@ async function handleSaveAndEdit() {
   display: flex;
   align-items: center;
   gap: var(--space-3);
+  min-width: 0;
 }
 
 .capture-footer-right {
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  flex: none;
 }
 
 .capture-btn-text {
@@ -409,6 +509,7 @@ async function handleSaveAndEdit() {
   font-size: var(--text-xs);
   color: var(--pen);
   cursor: pointer;
+  white-space: nowrap;
 }
 
 .capture-btn-text:hover {
@@ -418,11 +519,13 @@ async function handleSaveAndEdit() {
 .capture-meta-text {
   font-size: var(--text-xs);
   color: var(--ink-3);
+  white-space: nowrap;
 }
 
 .shortcut-tip {
   font-size: 11px;
   color: var(--ink-3);
+  white-space: nowrap;
 }
 
 /* ───────── 动画 ───────── */
@@ -445,7 +548,7 @@ async function handleSaveAndEdit() {
   transform: translateY(4px) scale(0.99);
 }
 
-/* ───────── 移动端底部抽屉优化 ───────── */
+/* ───────── 移动端底部抽屉 ───────── */
 @media (max-width: 640px) {
   .capture-scrim {
     align-items: flex-end;
@@ -455,29 +558,38 @@ async function handleSaveAndEdit() {
   .capture-dialog {
     width: 100%;
     max-width: 100%;
+    max-height: 92vh;
     border-bottom: none;
     border-radius: 16px 16px 0 0;
-    max-height: 85vh;
   }
 
-  .capture-subtitle {
-    display: none;
+  /* iOS 输入框 <16px 会触发自动缩放，放大后页面就"跳"没了 */
+  .capture-textarea,
+  .capture-title-input {
+    font-size: 16px;
   }
 
+  .capture-textarea {
+    min-height: 38vh;
+  }
+
+  .capture-subtitle,
   .shortcut-tip {
     display: none;
   }
 
-  .capture-anim-enter-from .capture-dialog {
-    transform: translateY(100%);
+  .capture-footer {
+    flex-wrap: wrap;
+    padding-bottom: max(var(--space-3), env(safe-area-inset-bottom, 16px));
   }
 
+  .capture-footer-right {
+    margin-left: auto;
+  }
+
+  .capture-anim-enter-from .capture-dialog,
   .capture-anim-leave-to .capture-dialog {
     transform: translateY(100%);
-  }
-
-  .capture-footer {
-    padding-bottom: max(var(--space-3), env(safe-area-inset-bottom, 16px));
   }
 }
 </style>

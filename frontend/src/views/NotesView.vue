@@ -604,7 +604,12 @@ onBeforeUnmount(() => {
         >
           <span class="sparkle" aria-hidden="true">✦</span> 问答助手
         </button>
-        <button class="btn btn-ghost" type="button" title="记闪念 / 快捷收集 (Cmd+Shift+K)" @click="openQuickCapture()">
+        <button
+          class="btn btn-ghost capture-cta"
+          type="button"
+          title="记闪念 / 快捷收集 (Cmd+Shift+K)"
+          @click="openQuickCapture()"
+        >
           <span class="lightning-icon" aria-hidden="true">⚡</span> 记闪念
         </button>
         <RouterLink class="btn btn-primary" to="/editor/new">写一篇</RouterLink>
@@ -1597,5 +1602,23 @@ onBeforeUnmount(() => {
   font-size: 13px;
   color: #eab308;
   margin-right: 4px;
+}
+
+/* 闪念是这页最常用的动作，从一排 ghost 里挑出来：淡朱底 + 朱色文字 */
+.capture-cta {
+  background: var(--pen-soft);
+  border-color: var(--pen);
+  color: var(--pen-ink, var(--pen));
+  font-weight: 500;
+}
+
+.capture-cta:hover {
+  background: var(--pen);
+  border-color: var(--pen);
+  color: var(--paper);
+}
+
+.capture-cta:hover .lightning-icon {
+  color: #ffe08a;
 }
 </style>

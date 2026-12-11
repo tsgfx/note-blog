@@ -10,7 +10,7 @@ import ConfirmHost from './components/ConfirmHost.vue'
 const AskDrawer = defineAsyncComponent(() => import('./components/AskDrawer.vue'))
 import QuickCaptureModal from './components/QuickCaptureModal.vue'
 import { isOpen, toggleDrawer } from './lib/askState'
-import { openQuickCapture } from './lib/quickCaptureState'
+import { isOpen as captureOpen, openQuickCapture } from './lib/quickCaptureState'
 import { theme, toggleTheme } from './lib/theme'
 
 const route = useRoute()
@@ -67,7 +67,8 @@ function onGlobalKeydown(event: KeyboardEvent) {
   ) {
     if (signedIn.value) {
       event.preventDefault()
-      openQuickCapture()
+      // 弹窗已经开着时不要重新 open：loadDraft 会用上次持久化的草稿覆盖正在输入的内容
+      if (!captureOpen.value) openQuickCapture()
     }
   }
 }
@@ -110,13 +111,13 @@ function signOut() {
       <nav v-if="signedIn" class="nav" aria-label="主导航">
         <RouterLink to="/notes">笔记</RouterLink>
         <RouterLink to="/blog">文章</RouterLink>
-        <RouterLink to="/projects">项目</RouterLink>
-        <RouterLink to="/about">关于</RouterLink>
+        <RouterLink :to="{ path: '/', hash: '#focus' }">项目</RouterLink>
+        <RouterLink :to="{ path: '/', hash: '#track' }">关于</RouterLink>
       </nav>
       <nav v-else class="nav" aria-label="主导航">
         <RouterLink to="/blog">文章</RouterLink>
-        <RouterLink to="/projects">项目</RouterLink>
-        <RouterLink to="/about">关于</RouterLink>
+        <RouterLink :to="{ path: '/', hash: '#focus' }">项目</RouterLink>
+        <RouterLink :to="{ path: '/', hash: '#track' }">关于</RouterLink>
       </nav>
 
       <div class="topbar-actions">
@@ -133,7 +134,7 @@ function signOut() {
             <span class="sparkle" aria-hidden="true">✦</span> 问答
           </button>
           <button
-            class="btn btn-ghost btn-sm btn-quick-capture"
+            class="btn btn-sm btn-quick-capture"
             type="button"
             title="记闪念 / 快捷收集 (Cmd+Shift+K)"
             @click="openQuickCapture()"
@@ -395,9 +396,27 @@ function signOut() {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  color: var(--ink);
+  background: var(--pen);
+  border: 1px solid var(--pen);
+  color: var(--paper);
   font-weight: 500;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.08);
   transition: all var(--dur-1) var(--ease-soft);
+}
+
+.btn-quick-capture:hover {
+  background: var(--pen-ink, var(--pen));
+  border-color: var(--pen-ink, var(--pen));
+  color: var(--paper);
+}
+
+.btn-quick-capture:focus-visible {
+  outline: 2px solid var(--pen);
+  outline-offset: 2px;
+}
+
+.btn-quick-capture .lightning-icon {
+  color: #ffe08a;
 }
 
 .lightning-icon {

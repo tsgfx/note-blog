@@ -1,8 +1,5 @@
 /**
- * 首页的个人信息。**只需要改这一个文件**，HomeView 里没有硬编码的文案。
- *
- * ⚠️ 例外：首屏右侧「现在」状态面板（aside.now 的 dl 四行）硬编码在
- * HomeView.vue 里（搜 `now-list`），改定位时别忘了那一份。
+ * 首页简历与站点信息。**只需要改这一个文件**，HomeView 里没有硬编码的文案。
  *
  * 内容取自简历（2026-10-25 版）。定位调整：去掉具身智能/机器人方向，
  * 主打三维视觉（分割 / 重建 / 编辑）的科研方向 + 两段实习经历。
@@ -69,6 +66,10 @@ export interface Profile {
   tracks: Track[]
   /** 工具箱，会做一条缓慢横向滚动的标签带 */
   tools: string[]
+  /** 首屏右侧「现在」面板：短句，4 行以内 */
+  now: { label: string; value: string }[]
+  /** 「现在」面板脚注 */
+  nowNote: string
   /** 页脚一句话 */
   footer: string
   /**
@@ -220,6 +221,13 @@ export const profile: Profile = {
     'Linux',
     'Git',
   ],
+  now: [
+    { label: '在读', value: '计算机技术 · 硕士' },
+    { label: '研究', value: '三维分割 · 重建 · 编辑' },
+    { label: '做过', value: 'LLM 工程化 · C++ 后端' },
+    { label: '关注', value: '二维分割 · 多模态感知' },
+  ],
+  nowNote: '太原理工大学 · 2025.09 — 2028.06',
   footer: '自己写的笔记系统：Spring Boot + Vue 3，检索走 bge-m3 向量 + 关键词融合。',
   icp: {
     number: '晋ICP备2026019323号-1',

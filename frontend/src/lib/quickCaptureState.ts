@@ -14,6 +14,8 @@ export const title = ref('')
 export const showTitleInput = ref(false)
 export const tags = ref<string[]>(['闪念'])
 export const saving = ref(false)
+/** 本次打开时是否从会话草稿恢复过内容——弹窗里据此给出提示，避免用户误以为内容凭空出现 */
+export const restoredDraft = ref(false)
 
 /** 从草稿缓存恢复 */
 export function loadDraft() {
@@ -29,6 +31,7 @@ export function loadDraft() {
       if (Array.isArray(parsed.tags) && parsed.tags.length > 0) {
         tags.value = parsed.tags
       }
+      restoredDraft.value = Boolean(parsed.content?.trim() || parsed.title?.trim())
     }
   } catch {
     // 忽略解析错误
@@ -65,6 +68,7 @@ export function clearDraft() {
   title.value = ''
   showTitleInput.value = false
   tags.value = ['闪念']
+  restoredDraft.value = false
 }
 
 export function openQuickCapture(initialText?: string) {
@@ -91,6 +95,8 @@ export function toggleQuickCapture() {
 export async function submitQuickCapture(options: {
   router?: Router
   navigateToEdit?: boolean
+  /** 保存后不关弹窗，清空正文继续记下一条（快速连记） */
+  keepOpen?: boolean
 }): Promise<NoteDetail | null> {
   const body = content.value.trim()
   if (!body) {
@@ -110,6 +116,13 @@ export async function submitQuickCapture(options: {
     })
 
     clearDraft()
+
+    if (options.keepOpen) {
+      notify(`已保存「${finalTitle}」，可以继续记…`, 'success')
+      window.dispatchEvent(new CustomEvent('notes-reload'))
+      return note
+    }
+
     isOpen.value = false
 
     if (options.navigateToEdit && options.router) {

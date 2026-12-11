@@ -62,16 +62,13 @@ const router = createRouter({
       meta: { title: '博客', public: true },
     },
     {
+      // 项目与关于已合并进首页简历，旧地址保留重定向，收藏夹与外部链接不会断
       path: '/projects',
-      name: 'projects',
-      component: () => import('../views/ProjectsView.vue'),
-      meta: { title: '项目', public: true },
+      redirect: { path: '/', hash: '#focus' },
     },
     {
       path: '/about',
-      name: 'about',
-      component: () => import('../views/AboutView.vue'),
-      meta: { title: '关于', public: true },
+      redirect: { path: '/', hash: '#track' },
     },
     {
       path: '/blog/:slug',

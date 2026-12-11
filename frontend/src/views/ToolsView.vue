@@ -58,11 +58,14 @@ function onTabKeydown(event: KeyboardEvent) {
   if (!keys.includes(event.key)) return
   event.preventDefault()
   const index = TOOLS.findIndex((tool) => tool.id === activeId.value)
-  let next = index
-  if (event.key === 'Home') next = 0
-  else if (event.key === 'End') next = TOOLS.length - 1
-  else if (event.key === 'ArrowRight') next = Math.min(TOOLS.length - 1, index + 1)
-  else next = Math.max(0, index - 1)
+  const next =
+    event.key === 'Home'
+      ? 0
+      : event.key === 'End'
+        ? TOOLS.length - 1
+        : event.key === 'ArrowRight'
+          ? Math.min(TOOLS.length - 1, index + 1)
+          : Math.max(0, index - 1)
   activeId.value = TOOLS[next]!.id
   void document.getElementById(`tool-tab-${TOOLS[next]!.id}`)?.focus()
 }

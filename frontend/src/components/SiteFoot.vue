@@ -10,8 +10,8 @@ import { profile } from '../lib/profile'
       <nav class="foot-nav" aria-label="页脚导航">
         <RouterLink to="/">首页</RouterLink>
         <RouterLink to="/blog">文章</RouterLink>
-        <RouterLink to="/projects">项目</RouterLink>
-        <RouterLink to="/about">关于</RouterLink>
+        <RouterLink :to="{ path: '/', hash: '#focus' }">项目</RouterLink>
+        <RouterLink :to="{ path: '/', hash: '#track' }">关于</RouterLink>
         <a href="/api/blog/rss.xml" target="_blank" rel="noopener">RSS</a>
         <!-- 管理员入口放页脚：公开页面顶栏只留给读者用得到的动作 -->
         <RouterLink to="/login">管理登录</RouterLink>
