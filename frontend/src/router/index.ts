@@ -89,19 +89,6 @@ const router = createRouter({
       meta: { title: '评论管理' },
     },
     {
-      // 工具中心：tab 承载多个小工具，?tool= 定位（可分享/可恢复）。
-      // 账号整理涉及凭据，整页保持 admin；后续要放开给游客的工具在页内单独控制。
-      path: '/tools',
-      name: 'tools',
-      component: () => import('../views/ToolsView.vue'),
-      meta: { title: '工具', admin: true },
-    },
-    {
-      // 旧地址保留：收藏夹/历史记录里的 /admin/tools/accounts 继续可用
-      path: '/admin/tools/accounts',
-      redirect: '/tools?tool=accounts',
-    },
-    {
       path: '/settings',
       name: 'settings',
       component: () => import('../views/SettingsView.vue'),
