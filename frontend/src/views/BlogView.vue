@@ -47,6 +47,14 @@ const currentSort = computed<'recent' | 'views' | 'recommended'>(() => {
 const searchInput = ref(currentKeyword.value)
 
 const hasFilter = computed(() => Boolean(currentTag.value || currentKeyword.value))
+/**
+ * 推荐流由后端按阅读足迹生成，不吃 tag/keyword。
+ * 带着筛选进「推荐」会出现「筛选条在、结果却没筛」的矛盾状态：
+ * 此时退回最新排序，让筛选真正生效；清掉筛选后推荐自动回来。
+ */
+const effectiveSort = computed<'recent' | 'views' | 'recommended'>(() =>
+  hasFilter.value && currentSort.value === 'recommended' ? 'recent' : currentSort.value,
+)
 const hasPrev = computed(() => page.value > 0)
 const hasNext = computed(() => page.value + 1 < totalPages.value)
 
@@ -56,10 +64,10 @@ function syncHistoryCount() {
 
 /** 分组：最新排序按年份汇集；热门与推荐独立展现完整信息流 */
 const groups = computed(() => {
-  if (currentSort.value === 'views') {
+  if (effectiveSort.value === 'views') {
     return [{ year: '热门排行', items: posts.value }]
   }
-  if (currentSort.value === 'recommended') {
+  if (effectiveSort.value === 'recommended') {
     return [{ year: '为你推荐', items: posts.value }]
   }
   const map = new Map<string, NoteSummary[]>()
@@ -152,7 +160,7 @@ function clearKeyword() {
 function clearAllFilters() {
   searchInput.value = ''
   // 只清筛选，排序是读者主动选的视角，不该被一起重置
-  router.push({ query: currentSort.value === 'views' ? { sort: 'views' } : {} })
+  router.push({ query: currentSort.value === 'recent' ? {} : { sort: currentSort.value } })
 }
 
 async function load(target = 0) {
@@ -163,7 +171,7 @@ async function load(target = 0) {
   else refreshing.value = true
   error.value = ''
   try {
-    if (currentSort.value === 'recommended') {
+    if (effectiveSort.value === 'recommended') {
       syncHistoryCount()
       const result = await listRecommendations(getReadingHistory(), PAGE_SIZE)
       posts.value = result
@@ -176,7 +184,7 @@ async function load(target = 0) {
         size: PAGE_SIZE,
         tag: currentTag.value || undefined,
         keyword: currentKeyword.value || undefined,
-        sort: currentSort.value,
+        sort: effectiveSort.value === 'views' ? 'views' : 'recent',
       })
       posts.value = result.content
       page.value = result.number
@@ -237,24 +245,24 @@ onMounted(() => {
         <nav class="sort-tabs" aria-label="文章排序">
           <RouterLink
             class="sort-tab"
-            :class="{ 'is-active': currentSort === 'recent' }"
-            :aria-current="currentSort === 'recent' ? 'page' : undefined"
+            :class="{ 'is-active': effectiveSort === 'recent' }"
+            :aria-current="effectiveSort === 'recent' ? 'page' : undefined"
             :to="sortLink()"
           >
             最新
           </RouterLink>
           <RouterLink
             class="sort-tab"
-            :class="{ 'is-active': currentSort === 'views' }"
-            :aria-current="currentSort === 'views' ? 'page' : undefined"
+            :class="{ 'is-active': effectiveSort === 'views' }"
+            :aria-current="effectiveSort === 'views' ? 'page' : undefined"
             :to="sortLink('views')"
           >
             热门
           </RouterLink>
           <RouterLink
             class="sort-tab"
-            :class="{ 'is-active': currentSort === 'recommended' }"
-            :aria-current="currentSort === 'recommended' ? 'page' : undefined"
+            :class="{ 'is-active': effectiveSort === 'recommended' }"
+            :aria-current="effectiveSort === 'recommended' ? 'page' : undefined"
             :to="sortLink('recommended')"
           >
             <span class="recommend-sparkle" aria-hidden="true">✦</span> 推荐
@@ -318,7 +326,7 @@ onMounted(() => {
       <button type="button" class="btn btn-ghost btn-xs" @click="clearAllFilters">清除筛选</button>
     </div>
 
-    <div v-if="currentSort === 'recommended'" class="recommend-banner rise">
+    <div v-if="effectiveSort === 'recommended'" class="recommend-banner rise">
       <span class="recommend-banner-sparkle" aria-hidden="true">✦</span>
       <span class="recommend-banner-text">
         {{

@@ -1,4 +1,4 @@
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import type { Router } from 'vue-router'
 import { createNote, type NoteDetail } from '../api/notes'
 import { notify } from './feedback'
@@ -56,6 +56,23 @@ export function persistDraft() {
   } catch {
     // 隐私模式下静默
   }
+}
+
+/*
+ * 边打边存：只在关闭时落盘的话，刷新、关标签页、手机后台回收页面都会把刚写的半句弄丢。
+ * 500ms 防抖，不会每敲一个字就写一次存储；pagehide 时再补一次，不等防抖。
+ */
+if (typeof window !== 'undefined') {
+  let persistTimer: ReturnType<typeof setTimeout> | undefined
+  watch(
+    [content, title, tags],
+    () => {
+      window.clearTimeout(persistTimer)
+      persistTimer = window.setTimeout(persistDraft, 500)
+    },
+    { deep: true },
+  )
+  window.addEventListener('pagehide', persistDraft)
 }
 
 export function clearDraft() {

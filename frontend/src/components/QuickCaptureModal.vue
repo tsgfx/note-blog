@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { inferQuickCaptureTitle } from '../lib/quickCaptureTitle'
+import { lockBodyScroll, unlockBodyScroll } from '../lib/scrollLock'
 import {
   clearDraft,
   closeQuickCapture,
@@ -19,16 +20,29 @@ import {
 const router = useRouter()
 const dialogEl = ref<HTMLElement>()
 const textareaRef = ref<HTMLTextAreaElement>()
+const titleInputRef = ref<HTMLInputElement>()
 const newTagInput = ref('')
+const newTagInputEl = ref<HTMLInputElement>()
 const addingTag = ref(false)
 /** 打开前的焦点，关闭时归还——不还的话键盘用户会掉回 body */
 let lastActive: HTMLElement | null = null
+/** body 滚动锁跟着本次打开状态走，组件卸载时兜底释放 */
+let scrollLocked = false
+
+function setScrollLocked(locked: boolean) {
+  if (locked === scrollLocked) return
+  scrollLocked = locked
+  if (locked) lockBodyScroll()
+  else unlockBodyScroll()
+}
 
 const customTags = computed(() => tags.value.filter((t) => !PRESET_TAGS.includes(t)))
 /** 标题留空时会自动取第一行/时间戳；把这条规则显式展示出来，用户才知道会存成什么 */
 const previewTitle = computed(() => (content.value.trim() ? inferQuickCaptureTitle(content.value, title.value) : ''))
 
 watch(isOpen, async (open) => {
+  // 先锁背景再聚焦：否则聚焦可能让页面先滚一下，关闭后阅读位置就回不去了
+  setScrollLocked(open)
   if (open) {
     lastActive = document.activeElement as HTMLElement | null
     await nextTick()
@@ -39,6 +53,25 @@ watch(isOpen, async (open) => {
     lastActive = null
   }
 })
+
+/** 「+ 自定义标题」：展开后直接把焦点送进去，省一次点击 */
+async function revealTitleInput() {
+  showTitleInput.value = true
+  await nextTick()
+  titleInputRef.value?.focus()
+}
+
+/** 「+ 标签」：动态插入的输入框 autofocus 在多数浏览器不生效，得手动聚焦 */
+async function startAddTag() {
+  addingTag.value = true
+  await nextTick()
+  newTagInputEl.value?.focus()
+}
+
+function cancelAddTag() {
+  newTagInput.value = ''
+  addingTag.value = false
+}
 
 function focusables(): HTMLElement[] {
   if (!dialogEl.value) return []
@@ -73,7 +106,10 @@ function onKeydown(event: KeyboardEvent) {
 }
 
 onMounted(() => window.addEventListener('keydown', onKeydown))
-onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKeydown)
+  setScrollLocked(false)
+})
 
 /** 输入框随内容长高：短的一屏够用，长的自动撑到约半屏再内部滚动 */
 function autoGrow() {
@@ -159,6 +195,7 @@ async function handleSaveAndContinue() {
             <!-- 可选标题 -->
             <div v-if="showTitleInput" class="capture-title-wrap">
               <input
+                ref="titleInputRef"
                 v-model="title"
                 class="capture-title-input"
                 type="text"
@@ -212,6 +249,7 @@ async function handleSaveAndContinue() {
                 </button>
                 <div v-if="addingTag" class="tag-chip-input-wrap">
                   <input
+                    ref="newTagInputEl"
                     v-model="newTagInput"
                     class="tag-chip-input"
                     type="text"
@@ -219,19 +257,19 @@ async function handleSaveAndContinue() {
                     autocomplete="off"
                     aria-label="新标签"
                     placeholder="新标签…"
-                    autofocus
                     @keydown.enter.prevent="handleAddCustomTag"
+                    @keydown.esc.prevent.stop="cancelAddTag"
                     @blur="handleAddCustomTag"
                   />
                 </div>
-                <button v-else type="button" class="tag-chip tag-chip-add" @click="addingTag = true">+ 标签</button>
+                <button v-else type="button" class="tag-chip tag-chip-add" @click="startAddTag">+ 标签</button>
               </div>
             </div>
           </div>
 
           <footer class="capture-footer">
             <div class="capture-footer-left">
-              <button v-if="!showTitleInput" type="button" class="capture-btn-text" @click="showTitleInput = true">
+              <button v-if="!showTitleInput" type="button" class="capture-btn-text" @click="revealTitleInput">
                 + 自定义标题
               </button>
               <span class="capture-meta-text">{{ content.length }} 字</span>
@@ -605,6 +643,20 @@ async function handleSaveAndContinue() {
   .capture-anim-enter-from .capture-dialog,
   .capture-anim-leave-to .capture-dialog {
     transform: translateY(100%);
+  }
+}
+
+/* 用户明确要求减少动效时，弹窗直接出现/消失，不做位移与缩放 */
+@media (prefers-reduced-motion: reduce) {
+  .capture-anim-enter-active,
+  .capture-anim-leave-active,
+  .capture-dialog {
+    transition: none;
+  }
+
+  .capture-anim-enter-from .capture-dialog,
+  .capture-anim-leave-to .capture-dialog {
+    transform: none;
   }
 }
 </style>

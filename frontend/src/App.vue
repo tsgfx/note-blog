@@ -92,7 +92,7 @@ function signOut() {
 </script>
 
 <template>
-  <div class="app" :class="{ 'ask-open': isOpen }">
+  <div class="app" :class="{ 'ask-open': isOpen, 'is-signed-in': signedIn }">
     <!-- 键盘用户第一下 Tab 就能跳过顶栏，直达正文 -->
     <a class="skip-link" href="#main">跳到正文</a>
     <header class="topbar" :data-scrolled="scrolled">
@@ -495,6 +495,11 @@ function signOut() {
     transition:
       transform var(--dur-1) var(--ease-out),
       box-shadow var(--dur-1) var(--ease-out);
+  }
+
+  /* 悬浮按钮会压住页尾最后一两行（页脚链接正好在右下），给正文留出它的高度 */
+  .app.is-signed-in .main {
+    padding-bottom: calc(4rem + env(safe-area-inset-bottom, 0px));
   }
 
   .mobile-capture-fab:active {
