@@ -21,6 +21,7 @@ import {
 } from '../lib/editorPreferences'
 import { insertBlockAtCursor, prefixSelectedLines, surroundSelection, type TextEditResult } from '../lib/sourceTextEdit'
 import { confirmAction, notify } from '../lib/feedback'
+import { useBodyScrollLock } from '../lib/scrollLock'
 import { ensureKatex, hasMath, renderMarkdown } from '../lib/markdown'
 import { createRichMarkdownEditor } from '../lib/richMarkdownEditor'
 
@@ -504,6 +505,9 @@ const linkDialogOpen = ref(false)
 const linkDraft = ref('')
 const linkInput = ref<HTMLInputElement>()
 let linkResolved: ((url: string | null) => void) | null = null
+
+// 链接小对话框浮在编辑器上，打开时锁住背后的编辑页
+useBodyScrollLock(() => linkDialogOpen.value)
 
 function addLink() {
   if (!editor.value || linkDialogOpen.value) return

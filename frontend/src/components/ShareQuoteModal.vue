@@ -464,7 +464,10 @@ function downloadCanvas(canvas: HTMLCanvasElement) {
   border-radius: 20px;
   color: var(--ink-2);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
 }
 
 .theme-btn.active {
@@ -496,7 +499,9 @@ function downloadCanvas(canvas: HTMLCanvasElement) {
 .quote-card-preview {
   padding: 18px;
   border-radius: 8px;
-  transition: all 0.2s ease;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
   user-select: none;
 }
 

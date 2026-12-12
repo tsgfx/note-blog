@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import type { PreflightReport } from '../api/notes'
 import { hasBlockingFinding, publishablePreflightIds, warningPreflightIds } from '../lib/preflight'
+import { useBodyScrollLock } from '../lib/scrollLock'
 
 const { open, report } = defineProps<{
   open: boolean
@@ -13,6 +14,9 @@ const emit = defineEmits<{
   close: []
   confirm: [ids: number[]]
 }>()
+
+// 预检弹窗盖在整页笔记列表上，打开时锁住背景
+useBodyScrollLock(() => open)
 
 /** 本次检查里作者主动勾掉不发布的篇目；每次打开都是一轮新的决策。 */
 const excludedIds = ref<Set<number>>(new Set())

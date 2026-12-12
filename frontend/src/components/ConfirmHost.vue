@@ -1,8 +1,12 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { answerConfirm, confirmState } from '../lib/feedback'
+import { useBodyScrollLock } from '../lib/scrollLock'
 
 const confirmButton = ref<HTMLButtonElement>()
+
+// 确认框浮在长列表上方（删除、下线都在列表里点出来的），打开时锁住背景
+useBodyScrollLock(() => confirmState.open)
 
 watch(
   () => confirmState.open,
