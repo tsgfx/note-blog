@@ -28,6 +28,7 @@ import { buildOutline, ensureKatex, hasMath, renderMarkdown, type OutlineItem } 
 import { notify } from '../lib/feedback'
 import { openDrawer } from '../lib/askState'
 import { applyArticleSeo, plainText } from '../lib/seo'
+import { useBodyScrollLock } from '../lib/scrollLock'
 
 const route = useRoute()
 const note = ref<NoteDetail | null>(null)
@@ -49,6 +50,9 @@ const related = ref<RelatedNote[]>([])
 const backlinks = ref<Backlink[]>([])
 /** 评论条数由 CommentList 报上来：顶部「评论」锚点要显示它，否则读者不知道下面有人聊过 */
 const commentCount = ref(0)
+
+// 灯箱和手机目录都盖在正文上，打开时锁住背景，避免读完一张图发现正文位置全丢了
+useBodyScrollLock(() => Boolean(lightbox.value) || showMobileToc.value)
 
 // 划词金句卡片状态
 const quoteModalOpen = ref(false)

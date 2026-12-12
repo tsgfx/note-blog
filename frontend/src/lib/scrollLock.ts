@@ -5,8 +5,10 @@
  * 关闭时阅读位置已经丢了。这里把 body 的 overflow 锁住，并补上滚动条宽度，
  * 避免桌面端锁定瞬间页面横向抖一下。
  *
- * 用引用计数而不是布尔值：以后可能同时开着两个浮层，最后一个关闭才恢复。
+ * 用引用计数而不是布尔值：多个浮层可能叠加，最后一个关闭才恢复。
  */
+import { onScopeDispose, watchEffect } from 'vue'
+
 let locks = 0
 let savedOverflow = ''
 let savedPaddingRight = ''
@@ -35,4 +37,22 @@ export function unlockBodyScroll() {
 
   document.body.style.overflow = savedOverflow
   document.body.style.paddingRight = savedPaddingRight
+}
+
+/**
+ * 把「浮层是否打开」接到滚动锁上。
+ *
+ * 传 getter 而不是布尔值，是为了支持组合条件——例如问答抽屉只在窄屏全屏遮罩时锁，
+ * 宽屏是并排的侧栏，锁住反而让读者没法对照正文。组件销毁时自动解锁。
+ */
+export function useBodyScrollLock(shouldLock: () => boolean) {
+  let locked = false
+  const apply = (next: boolean) => {
+    if (next === locked) return
+    locked = next
+    if (next) lockBodyScroll()
+    else unlockBodyScroll()
+  }
+  watchEffect(() => apply(shouldLock()))
+  onScopeDispose(() => apply(false))
 }

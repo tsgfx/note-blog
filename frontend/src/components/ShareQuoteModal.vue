@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
 import { notify } from '../lib/feedback'
+import { useBodyScrollLock } from '../lib/scrollLock'
 
 const props = defineProps<{
   open: boolean
@@ -12,6 +13,9 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'close'): void
 }>()
+
+// 卡片弹窗铺满屏幕，打开时锁住背景滚动
+useBodyScrollLock(() => props.open)
 
 type CardTheme = 'paper' | 'sage' | 'night'
 const theme = ref<CardTheme>('paper')

@@ -28,12 +28,26 @@ import {
 } from '../lib/askState'
 import { isLoggedIn } from '../api/auth'
 import { createResizableWidth } from '../lib/resizableWidth'
+import { useBodyScrollLock } from '../lib/scrollLock'
 
 const router = useRouter()
 /** 流式消息的渲染结果；合帧逻辑在 lib/askState.ts（只攒源码，不碰 markdown） */
 const html = computed(() => renderMarkdown(renderSrc.value))
 const inputEl = ref<HTMLTextAreaElement>()
 const listEl = ref<HTMLElement>()
+
+/**
+ * 窄屏（<768px）抽屉是带遮罩的全屏浮层，背景不该跟着滚；
+ * 宽屏是并排侧栏，读者要能对照正文滚动，所以不锁。
+ */
+const narrowViewport = ref(typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches)
+let narrowQuery: MediaQueryList | null = null
+
+function onNarrowChange(event: MediaQueryListEvent) {
+  narrowViewport.value = event.matches
+}
+
+useBodyScrollLock(() => isOpen.value && narrowViewport.value)
 
 /*
  * 抽屉宽度拖拽：把手在抽屉左缘，按住左右拖动实时改根元素上的 --ask-drawer-w。
@@ -186,9 +200,14 @@ onMounted(() => {
   drawerResize.restore()
   refreshQuota()
   window.addEventListener('keydown', onWindowKeydown)
+  // 抽屉开着时把窗口拉宽/收窄，滚动锁要跟着切换
+  narrowQuery = window.matchMedia('(max-width: 767px)')
+  narrowViewport.value = narrowQuery.matches
+  narrowQuery.addEventListener('change', onNarrowChange)
 })
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onWindowKeydown)
+  narrowQuery?.removeEventListener('change', onNarrowChange)
   drawerResize.destroy()
 })
 </script>

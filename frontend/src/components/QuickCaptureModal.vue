@@ -2,7 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { inferQuickCaptureTitle } from '../lib/quickCaptureTitle'
-import { lockBodyScroll, unlockBodyScroll } from '../lib/scrollLock'
+import { useBodyScrollLock } from '../lib/scrollLock'
 import {
   clearDraft,
   closeQuickCapture,
@@ -26,23 +26,15 @@ const newTagInputEl = ref<HTMLInputElement>()
 const addingTag = ref(false)
 /** 打开前的焦点，关闭时归还——不还的话键盘用户会掉回 body */
 let lastActive: HTMLElement | null = null
-/** body 滚动锁跟着本次打开状态走，组件卸载时兜底释放 */
-let scrollLocked = false
-
-function setScrollLocked(locked: boolean) {
-  if (locked === scrollLocked) return
-  scrollLocked = locked
-  if (locked) lockBodyScroll()
-  else unlockBodyScroll()
-}
 
 const customTags = computed(() => tags.value.filter((t) => !PRESET_TAGS.includes(t)))
 /** 标题留空时会自动取第一行/时间戳；把这条规则显式展示出来，用户才知道会存成什么 */
 const previewTitle = computed(() => (content.value.trim() ? inferQuickCaptureTitle(content.value, title.value) : ''))
 
+// 弹窗打开时锁住背景滚动；关闭、切换路由或组件销毁时自动释放
+useBodyScrollLock(() => isOpen.value)
+
 watch(isOpen, async (open) => {
-  // 先锁背景再聚焦：否则聚焦可能让页面先滚一下，关闭后阅读位置就回不去了
-  setScrollLocked(open)
   if (open) {
     lastActive = document.activeElement as HTMLElement | null
     await nextTick()
@@ -106,10 +98,7 @@ function onKeydown(event: KeyboardEvent) {
 }
 
 onMounted(() => window.addEventListener('keydown', onKeydown))
-onBeforeUnmount(() => {
-  window.removeEventListener('keydown', onKeydown)
-  setScrollLocked(false)
-})
+onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 
 /** 输入框随内容长高：短的一屏够用，长的自动撑到约半屏再内部滚动 */
 function autoGrow() {
