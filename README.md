@@ -207,8 +207,8 @@ DB_PASSWORD='...' python3 scripts/export_markdown.py
 
 - RSS 订阅：`GET /api/blog/rss.xml`（只包含已发布文章）。对外地址由 `SITE_BASE_URL` 环境变量决定。
 - 操作日志页面：登录后顶部「操作日志」，或 `/admin/audit`。接口 `GET /api/admin/audit-logs`（仅管理员）。记录登录（含失败，不记录密码）、笔记增删改、发布/下线、图片上传。
-- 备份脚本使用 `--skip-lock-tables` 而非 `--single-transaction`：后者在当前应用账号权限下会失败。个人博客写入频率低，备份不是严格的一致性快照，这个取舍可以接受。
-- 异地备份：服务器每日备份成功后，`backup-upload-cos.sh` 把 dump 用 AES-256 加密后传到 COS 的 `backups/` 前缀；密钥在服务器 `/opt/note-blog/.backup-key`。恢复命令见 `deploy/README.md`。
+- 备份脚本使用 `--single-transaction` 做一致性快照，并排除 `note_chunks`（`VECTOR` 列无法可靠恢复），恢复后通过 `POST /api/notes/reindex` 重建分片。
+- 异地备份：服务器每日备份成功后，`backup-upload-cos.sh` 把 dump 用 AES-256 加密后传到 COS 的 `backups/` 前缀；密钥在服务器 `/opt/note-blog/.backup-key`。恢复命令见 `deploy/README.md`。远端保留默认关闭，设置 `COS_BACKUP_KEEP` 后会在上传成功时自动清理更旧备份；`scripts/cos-prune.py` 默认只预演，加 `--apply` 才删除。
 - 可用性探活：仓库里的 `.github/workflows/uptime.yml` 每 10 分钟探 `GET /api/health` 与首页，
   失败即让 job 变红、由 GitHub 发通知。判据是「HTTP 200 **且** body 含 `"status":"up"`」——
   这个接口依赖挂掉时仍回 200，只看状态码等于没监控。站点地址取自仓库变量 `SITE_BASE_URL`。

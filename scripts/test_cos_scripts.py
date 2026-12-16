@@ -7,6 +7,7 @@
 import hashlib
 import hmac
 import importlib.util
+import os
 import unittest
 from pathlib import Path
 
@@ -23,6 +24,11 @@ upload_spec = importlib.util.spec_from_file_location(
     "cos_upload_script", Path(__file__).with_name("cos-upload.py"))
 cos_upload_script = importlib.util.module_from_spec(upload_spec)
 upload_spec.loader.exec_module(cos_upload_script)
+
+prune_spec = importlib.util.spec_from_file_location(
+    "cos_prune_script", Path(__file__).with_name("cos-prune.py"))
+cos_prune_script = importlib.util.module_from_spec(prune_spec)
+prune_spec.loader.exec_module(cos_prune_script)
 
 
 class CanonicalRequestTest(unittest.TestCase):
@@ -78,6 +84,13 @@ class CanonicalRequestTest(unittest.TestCase):
         )
         self.assertIn("marker=%20leading%20and%20trailing%20", httpstring)
         self.assertIn("content-type=image%2Fpng", httpstring)
+
+    def test_security_token_env_is_signed_as_cos_header(self):
+        from unittest import mock
+        with mock.patch.dict(os.environ, {"COS_SECURITY_TOKEN": "tmp-token"}):
+            headers = cos_common.with_auth("get", "a.png", "sid", "skey")
+        self.assertEqual(headers["x-cos-security-token"], "tmp-token")
+        self.assertIn("x-cos-security-token", headers["Authorization"])
 
     def test_authorization_contains_sorted_header_and_param_lists(self):
         auth = cos_common.cos_authorization(
@@ -158,6 +171,76 @@ class PolicyAndParsingTest(unittest.TestCase):
         self.assertIsNone(cos_common.simple_etag('"abcdef0123456789abcdef0123456789-3"'))
         self.assertIsNone(cos_common.simple_etag(None))
 
+    def test_list_objects_paginates_with_encoded_marker(self):
+        from unittest import mock
+
+        pages = [
+            b'<ListBucketResult><Contents><Key>backups/a&amp;b.enc</Key></Contents>'
+            b'<IsTruncated>true</IsTruncated><NextMarker>backups/next key</NextMarker>'
+            b'</ListBucketResult>',
+            b'<ListBucketResult><Contents><Key>backups/c.enc</Key></Contents>'
+            b'<IsTruncated>false</IsTruncated></ListBucketResult>',
+        ]
+        urls = []
+
+        class FakeResponse:
+            def __init__(self, body):
+                self.body = body
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def read(self):
+                return self.body
+
+        def fake_urlopen(req, timeout=0):
+            urls.append(req.full_url)
+            return FakeResponse(pages.pop(0))
+
+        with mock.patch("cos_common.urllib.request.urlopen", side_effect=fake_urlopen):
+            keys = cos_common.list_objects(
+                "bucket.cos.ap-beijing.myqcloud.com", "sid", "skey",
+                prefix="backups/", attempts=1)
+        self.assertEqual(keys, ["backups/a&b.enc", "backups/c.enc"])
+        self.assertIn("prefix=backups%2F", urls[0])
+        self.assertIn("marker=backups%2Fnext%20key", urls[1])
+
+    def test_select_backups_only_matches_valid_backup_names(self):
+        keys = [
+            "backups/notes_blog_20260101_010101.sql.gz.enc",
+            "backups/notes_blog_20260102_010101.sql.gz.enc",
+            "backups/notes_blog_20260103_010101.sql.gz.enc",
+            "backups/notes_blog_20260103_010101.sql.gz.enc.bak",
+            "backups/notes_blog_20260230_010101.sql.gz.enc",
+            "backups/sub/notes_blog_20260101_010101.sql.gz.enc",
+            "backups/other.enc",
+            "other/notes_blog_20260101_010101.sql.gz.enc",
+        ]
+        kept, old = cos_prune_script.select_backups(keys, "backups", 2)
+        self.assertEqual(kept, [
+            "backups/notes_blog_20260103_010101.sql.gz.enc",
+            "backups/notes_blog_20260102_010101.sql.gz.enc",
+        ])
+        self.assertEqual(old, [
+            "backups/notes_blog_20260101_010101.sql.gz.enc",
+        ])
+
+    def test_select_backups_never_deletes_protected_key(self):
+        keys = [
+            "backups/notes_blog_20260101_010101.sql.gz.enc",
+            "backups/notes_blog_20260102_010101.sql.gz.enc",
+            "backups/notes_blog_20260103_010101.sql.gz.enc",
+        ]
+        kept, old = cos_prune_script.select_backups(
+            keys, "backups/", 2,
+            protect=["backups/notes_blog_20260101_010101.sql.gz.enc"])
+        self.assertIn("backups/notes_blog_20260101_010101.sql.gz.enc", kept)
+        self.assertIn("backups/notes_blog_20260103_010101.sql.gz.enc", kept)
+        self.assertEqual(old, ["backups/notes_blog_20260102_010101.sql.gz.enc"])
+
     def test_copy_source_keeps_path_separator_and_encodes_key(self):
         self.assertEqual(
             copy_source_value("bucket.cos.ap-beijing.myqcloud.com", "Java/a b&c.png"),
@@ -189,6 +272,8 @@ class LocalCosHandlerMixin:
             copy_response = b'<CopyObjectResult><ETag>"abc"</ETag></CopyObjectResult>'
             get_response = b'local-image-bytes'
             requests = []
+            deleted = set()
+            delete_stays = False
 
             def log_message(self, fmt, *args):
                 pass
@@ -221,6 +306,30 @@ class LocalCosHandlerMixin:
                 self.end_headers()
                 self.wfile.write(type(self).copy_response)
 
+            def do_HEAD(self):
+                type(self).requests.append({
+                    "method": "HEAD",
+                    "path": self.path,
+                    "headers": {k.lower(): v for k, v in self.headers.items()},
+                })
+                if self.path in type(self).deleted:
+                    self.send_response(404)
+                else:
+                    self.send_response(200)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+
+            def do_DELETE(self):
+                type(self).requests.append({
+                    "method": "DELETE",
+                    "path": self.path,
+                    "headers": {k.lower(): v for k, v in self.headers.items()},
+                })
+                if not type(self).delete_stays:
+                    type(self).deleted.add(self.path)
+                self.send_response(204)
+                self.end_headers()
+
         self.handler_class = Handler
         self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         self.server.daemon_threads = True
@@ -230,14 +339,17 @@ class LocalCosHandlerMixin:
 
         self.original_object_url = cos_fix_metadata_script.object_url
         self.original_upload_object_url = cos_upload_script.object_url
+        self.original_common_object_url = cos_common.object_url
         from urllib.parse import quote
         local_url = lambda host, key: f"http://{host}/{quote(key, safe='/')}"
         cos_fix_metadata_script.object_url = local_url
         cos_upload_script.object_url = local_url
+        cos_common.object_url = local_url
 
     def tearDown(self):
         cos_fix_metadata_script.object_url = self.original_object_url
         cos_upload_script.object_url = self.original_upload_object_url
+        cos_common.object_url = self.original_common_object_url
         self.server.shutdown()
         self.server.server_close()
         self.thread.join(timeout=3)
@@ -326,6 +438,57 @@ class UploadIntegrationTest(LocalCosHandlerMixin, unittest.TestCase):
         self.assertEqual(headers["x-cos-acl"], "private")
         self.assertNotIn("cache-control", headers)
         self.assertIn("q-header-list=content-length;content-type;x-cos-acl", headers["authorization"])
+
+class PruneIntegrationTest(LocalCosHandlerMixin, unittest.TestCase):
+    KEYS = [
+        "backups/notes_blog_20260101_010101.sql.gz.enc",
+        "backups/notes_blog_20260102_010101.sql.gz.enc",
+        "backups/notes_blog_20260103_010101.sql.gz.enc",
+        "backups/notes_blog_20260103_010101.sql.gz.enc.bak",
+    ]
+
+    def test_dry_run_never_sends_delete(self):
+        kept, old, deleted, failures = cos_prune_script.prune(
+            self.host, "sid", "skey", "backups", 2, apply=False,
+            list_fn=lambda *args: self.KEYS)
+        self.assertEqual(len(kept), 2)
+        self.assertEqual(old, ["backups/notes_blog_20260101_010101.sql.gz.enc"])
+        self.assertEqual(deleted, [])
+        self.assertEqual(failures, [])
+        self.assertEqual(self.handler_class.requests, [])
+
+    def test_apply_deletes_old_backups_and_verifies_404(self):
+        kept, old, deleted, failures = cos_prune_script.prune(
+            self.host, "sid", "skey", "backups/", 2, apply=True, attempts=1,
+            list_fn=lambda *args: self.KEYS)
+        self.assertEqual(len(kept), 2)
+        self.assertEqual(old, ["backups/notes_blog_20260101_010101.sql.gz.enc"])
+        self.assertEqual(deleted, old)
+        self.assertEqual(failures, [])
+        self.assertEqual(
+            [r["method"] for r in self.handler_class.requests],
+            ["DELETE", "HEAD"],
+        )
+        self.assertEqual(
+            self.handler_class.requests[0]["path"],
+            "/backups/notes_blog_20260101_010101.sql.gz.enc",
+        )
+        self.assertIn("authorization", self.handler_class.requests[0]["headers"])
+
+    def test_delete_fails_if_object_still_exists_after_delete(self):
+        self.handler_class.delete_stays = True
+        with self.assertRaisesRegex(RuntimeError, "仍存在"):
+            cos_prune_script.delete_backup(
+                self.host,
+                "backups/notes_blog_20260101_010101.sql.gz.enc",
+                "sid",
+                "skey",
+            )
+        self.assertEqual(
+            [r["method"] for r in self.handler_class.requests],
+            ["DELETE", "HEAD"],
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

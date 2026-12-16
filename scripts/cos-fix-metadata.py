@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """给 COS 桶里的存量图片对象回填正确的 Content-Type 与 Cache-Control。
 
-用法（密钥走环境变量）：
+用法（密钥走环境变量；临时密钥另设 COS_SECURITY_TOKEN）：
   COS_SECRET_ID=xxx COS_SECRET_KEY=xxx python3 scripts/cos-fix-metadata.py \
       --bucket note-blog-img-1324019419 --region ap-beijing
 
@@ -36,13 +36,12 @@ from cos_common import (
     asset_cache_control,
     cache_control_equivalent,
     call_with_retries,
-    encode_query,
     head_object,
+    list_objects,
     object_url,
     with_auth,
     xml_root,
     xml_text,
-    xml_texts,
 )
 
 # PUT/Copy 替换元数据时，未带过去的响应元数据会丢。这里保留常见的对象元数据；
@@ -70,33 +69,6 @@ def preserved_metadata(headers):
 def copy_source_value(host, key):
     # SDK 的 format_path 使用 quote(path, '/-_.~')：斜杠保留，其余字符百分号编码。
     return f"{host}/{quote(key, safe='/-_.~')}"
-
-
-def list_objects(host, sid, skey, prefix=""):
-    keys, marker = [], ""
-    while True:
-        params = {"max-keys": "1000"}
-        if marker:
-            params["marker"] = marker
-        if prefix:
-            params["prefix"] = prefix
-        headers = with_auth("get", "", sid, skey, params=params)
-        url = f"https://{host}/?{encode_query(params)}"
-        req = urllib.request.Request(url, headers=headers)
-        with urllib.request.urlopen(req, timeout=30) as r:
-            root = xml_root(r.read())
-        page = xml_texts(root, "Key")
-        keys.extend(page)
-        if xml_text(root, "IsTruncated").lower() != "true":
-            break
-        next_marker = xml_text(root, "NextMarker")
-        if next_marker:
-            marker = next_marker
-        elif page:
-            marker = page[-1]
-        else:
-            break
-    return keys
 
 
 def copy_metadata(host, key, ctype, cache_control, preserved, sid, skey):

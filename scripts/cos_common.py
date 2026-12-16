@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """腾讯云 COS XML API 的零依赖共享工具。
 
-这里只放两条脚本共同需要的窄功能：签名、URL/ XML 处理、重试、
-图片 Content-Type 与缓存策略。签名规则按腾讯云官方文档与
+这里只放 COS 运维脚本共同需要的窄功能：签名、对象列表/删除、URL/XML 处理、
+重试、图片 Content-Type 与缓存策略。签名规则按腾讯云官方文档与
 cos-python-sdk-v5 的 filter_headers 实现收敛：
 - 只签常见元数据头与 x-cos-/x-ci- 头，Authorization 永不参与签名
 - header/query 的 key 与 value 都按 RFC 3986 非保留字符外百分号编码
@@ -10,6 +10,7 @@ cos-python-sdk-v5 的 filter_headers 实现收敛：
 """
 import hashlib
 import hmac
+import os
 import re
 import time
 import urllib.error
@@ -139,6 +140,9 @@ def cos_authorization(method, path, secret_id, secret_key, headers=None, params=
 def with_auth(method, key, secret_id, secret_key, headers=None, params=None):
     """返回加了 Authorization 的请求头；签名材料不包含 Authorization 本身。"""
     result = dict(headers or {})
+    token = os.environ.get("COS_SECURITY_TOKEN", "").strip()
+    if token and not any(k.lower() == "x-cos-security-token" for k in result):
+        result["x-cos-security-token"] = token
     path = normalize_path(key)
     result["Authorization"] = cos_authorization(
         method, path, secret_id, secret_key, headers=result, params=params)
@@ -167,8 +171,6 @@ def md5_file(path, chunk_size=1024 * 1024):
                 break
             digest.update(chunk)
     return digest.hexdigest()
-
-
 
 
 def cache_control_equivalent(left, right):
@@ -238,3 +240,43 @@ def head_object(host, key, secret_id=None, secret_key=None, signed=True, timeout
         headers = with_auth("head", key, secret_id, secret_key)
     req = urllib.request.Request(object_url(host, key), method="HEAD", headers=headers)
     return urllib.request.urlopen(req, timeout=timeout)
+
+
+def list_objects(host, secret_id, secret_key, prefix="", timeout=30, attempts=3):
+    """分页列出指定前缀下的全部对象键；遇到异常分页宁可失败也不静默截断。"""
+    keys, marker = [], ""
+
+    def fetch_page():
+        params = {"max-keys": "1000"}
+        if marker:
+            params["marker"] = marker
+        if prefix:
+            params["prefix"] = prefix
+        headers = with_auth("get", "", secret_id, secret_key, params=params)
+        url = f"https://{host}/?{encode_query(params)}"
+        req = urllib.request.Request(url, headers=headers)
+        with urllib.request.urlopen(req, timeout=timeout) as response:
+            return response.read()
+
+    while True:
+        root = xml_root(call_with_retries(fetch_page, attempts=attempts))
+        page = xml_texts(root, "Key")
+        keys.extend(page)
+        if xml_text(root, "IsTruncated").lower() != "true":
+            break
+        next_marker = xml_text(root, "NextMarker")
+        if not next_marker:
+            next_marker = page[-1] if page else ""
+        if not next_marker:
+            raise RuntimeError("COS 列表响应 IsTruncated=true 但没有可继续的 marker")
+        marker = next_marker
+    return keys
+
+
+def delete_object(host, key, secret_id, secret_key, timeout=30):
+    """删除一个对象；成功返回时服务端已确认删除（200/204）。"""
+    headers = with_auth("delete", key, secret_id, secret_key)
+    req = urllib.request.Request(object_url(host, key), method="DELETE", headers=headers)
+    with urllib.request.urlopen(req, timeout=timeout) as response:
+        if response.status not in (200, 204):
+            raise RuntimeError(f"删除 {key} 返回异常状态 HTTP {response.status}")

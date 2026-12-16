@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """把本地资产目录整体同步到腾讯云 COS（保持相对路径）。
 
-用法（密钥走环境变量，不落盘）：
+用法（密钥走环境变量，不落盘；临时密钥另设 COS_SECURITY_TOKEN）：
   COS_SECRET_ID=xxx COS_SECRET_KEY=xxx python3 scripts/cos-upload.py \
       --dir storage/assets --bucket note-blog-img-1324019419 --region ap-beijing
 

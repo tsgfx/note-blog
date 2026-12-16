@@ -53,7 +53,7 @@ fi
 # 异地副本：加密后直传 COS。未配置时脚本自己跳过（exit 0）。
 # 上传失败要可见——本地备份成功但没出机房，等同于没有异地副本。
 if ! sh "$ROOT/scripts/backup-upload-cos.sh"; then
-  MESSAGE="本机备份成功，但 COS 异地副本上传失败（$(date '+%Y-%m-%d %H:%M:%S')），见 $LOG"
+  MESSAGE="本机备份成功，但 COS 异地副本上传或保留清理失败（$(date '+%Y-%m-%d %H:%M:%S')），见 $LOG"
   printf '%s\n' "$MESSAGE" >"$MARKER"
   say "$MESSAGE" >&2
   exit 1

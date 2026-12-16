@@ -161,6 +161,10 @@ COS_SECRET_KEY=...
 COS_BUCKET=你的备份私有桶
 COS_REGION=ap-beijing
 COS_BACKUP_PREFIX=backups/
+# 可选：远端保留份数（至少 1）。不设置则只增不减；确认预演后建议设 30。
+# COS_BACKUP_KEEP=30
+# 如使用临时密钥，可同时设置 COS_SECURITY_TOKEN（需由外部流程定期刷新）
+# COS_SECURITY_TOKEN=...
 EOF
 chmod 600 /opt/note-blog/.backup-cos.env
 
@@ -170,12 +174,25 @@ chmod 600 /opt/note-blog/.backup-key
 sha256sum /opt/note-blog/.backup-key | cut -c1-16   # 抄进密码管理器，换机器时核对
 ```
 
+> 凭证与密钥文件必须是 `600` 或 `400`，权限过宽时上传脚本会直接失败。
+>
 > **桶怎么选**：新建一个**私有**桶专放备份，不要复用图片桶。
 > 脚本本身做了两层保护——对象标 `--acl private` + 上传前 AES-256 加密——
 > 上传后还会匿名 HEAD 一次，只有拿到 403 才算成功（拿到 200 直接失败退出）。
 > 但把数据库 dump 放进公有读的桶这件事本身就不该是默认做法，桶这一层别省。
 
 没有这两个文件时上传步骤会自行跳过，备份仍留在本机。
+
+远端保留策略默认关闭。确认预演输出后，在 `.backup-cos.env` 里设置
+`COS_BACKUP_KEEP=30`，之后每次上传成功都会清理更旧的备份（只匹配
+`notes_blog_YYYYMMDD_HHMMSS.sql.gz.enc`，且至少保留 1 份）。手动预演：
+
+```sh
+COS_SECRET_ID=... COS_SECRET_KEY=... python3 /opt/note-blog/scripts/cos-prune.py \
+  --bucket "$COS_BUCKET" --prefix "$COS_BACKUP_PREFIX" --keep 30
+```
+
+默认只打印将删除的对象；确认无误后加 `--apply`。
 
 恢复异地副本：
 
