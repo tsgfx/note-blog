@@ -71,9 +71,10 @@ say "上传到 cos://${COS_BUCKET}/${COS_BACKUP_PREFIX}${NAME}（private）"
 python3 "$ROOT/scripts/cos-upload.py" \
   --dir "$TMP" --bucket "$COS_BUCKET" --region "$COS_REGION" \
   --prefix "$COS_BACKUP_PREFIX" --workers 1 \
-  --acl private --signed-head
+  --acl private --cache-policy none
 
-# 上传后立刻验证「匿名拿不到」：这是这套方案唯一真正要守的性质。
+# cos-upload 在上传后已经用签名 HEAD 校验了对象存在、大小与 ETag；
+# 这里再验证安全性质：匿名拿不到。
 #   - 公有桶 + private 对象：匿名 HEAD 应回 403
 #   - 私有桶：同样 403
 # 如果这里回 200，说明 ACL 没生效（或桶策略覆盖了），要当失败处理。

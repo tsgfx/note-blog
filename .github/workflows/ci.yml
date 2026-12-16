@@ -240,6 +240,14 @@ jobs:
             sh -n "$f" || { echo "::error file=$f::sh 语法错误"; exit 1; }
           done
           echo "全部脚本语法通过"
+      # COS 脚本手写签名，一旦编码/排序分叉就是线上备份失败；
+      # 单测里固定了腾讯云官方文档的 canonical request 哈希。
+      - name: Python 语法与 COS 单测
+        run: |
+          for f in scripts/*.py; do
+            python3 -m py_compile "$f" || exit 1
+          done
+          python3 -m unittest discover -s scripts -p 'test_*.py'
       - name: 变量后不得紧跟非 ASCII
         run: |
           python3 - <<'PY'
