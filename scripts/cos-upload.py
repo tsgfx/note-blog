@@ -26,6 +26,19 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from urllib.parse import quote
 
+# 图片扩展名 → Content-Type。上传时带上正确的类型与一年缓存：
+# 图片 Key 即内容（UUID/原名不变），与站点 /assets/ 的 immutable 同策略。
+# 修复存量对象用 scripts/cos-fix-metadata.py。
+CONTENT_TYPES = {
+    "png": "image/png",
+    "jpg": "image/jpeg",
+    "jpeg": "image/jpeg",
+    "gif": "image/gif",
+    "webp": "image/webp",
+    "svg": "image/svg+xml",
+}
+CACHE_CONTROL = "max-age=31536000, immutable"
+
 def sign(method, key, sid, skey):
     now = str(int(time.time()) - 60)
     keytime = f"{now};{int(time.time()) + 600}"
@@ -98,7 +111,12 @@ def main():
     def upload(p):
         key = rel(p)
         auth = sign("put", key, sid, skey)
-        headers = {"Authorization": auth, "Content-Type": "application/octet-stream"}
+        ext = p.suffix.lstrip(".").lower()
+        headers = {
+            "Authorization": auth,
+            "Content-Type": CONTENT_TYPES.get(ext, "application/octet-stream"),
+            "Cache-Control": CACHE_CONTROL,
+        }
         if args.acl != "default":
             headers["x-cos-acl"] = args.acl
         req = urllib.request.Request(

@@ -71,3 +71,4 @@ frontend/e2e-v3-park/
 
 # 验证截图（含笔记正文与个人内容）
 runtime/
+__pycache__/
