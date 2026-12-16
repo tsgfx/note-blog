@@ -41,7 +41,7 @@ note-blog/
 ├── deploy/      生产编排与主机规则：Caddyfile、nginx/edge.conf、
 │                rules/（ufw / sshd / fail2ban）、apply.sh、up.sh、
 │                pull-deploy.sh（服务器上发版）、verify.sh
-├── docs/        部署与排错文档、路线图
+├── docs/        部署与排错文档；architecture/OPEN_QUESTIONS.md 记录未决架构与产品问题
 ├── scripts/     backup*.sh、export_markdown.py；一次性迁移脚本在 archive/
 └── .env.example 本地配置模板（复制成 .env 后填值）
 ```
@@ -98,7 +98,7 @@ launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.notesblog.vite-dev.p
 ## 开发命令
 
 ```bash
-# 后端测试：252 个用例，纯切片 + 单元测试，不需要 MySQL / Ollama / LLM
+# 后端测试：纯切片 + 单元测试，不需要 MySQL / Ollama / LLM
 cd backend && mvn test
 
 # 前端检查
@@ -182,8 +182,8 @@ cd /opt/note-blog && sh deploy/pull-deploy.sh
 
 ## 当前数据状态
 
-库里现有 **680 篇笔记**（旧库导入 695 篇，后续合并去重），其中 **已发布 4 篇**，其余仍是草稿（DRAFT）。
-公开的 `/blog` 因此只展示这 4 篇 —— 其余需要在后台逐篇或批量发布，发布前会走预检（空正文阻断，密钥/手机号等告警）。
+库里现有 **680 篇笔记**（旧库导入 695 篇，后续合并去重），其中 **已公开 20 篇**，其余仍是草稿（DRAFT）。
+公开的 `/blog` 因此只展示已发布的篇目（实时数量见 `/api/blog/stats`）—— 其余需要在后台逐篇或批量发布，发布前会走预检（空正文阻断，密钥/手机号等告警）。
 
 `SITE_BASE_URL` 已指向线上地址；本地开发仍是 `http://localhost:5173`，改它会影响 RSS 与 sitemap 里的链接。
 
