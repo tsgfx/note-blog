@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="minimal-score">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data: blob: https:; base-uri 'self'; form-action 'self'">
+  <title>我的工作值在哪</title>
+  <style>:root {
+  color-scheme: dark;
+  --bg: #1e1916;
+  --surface: #2a221d;
+  --inset: #231c18;
+  --text: #fbecd7;
+  --muted: #ccb9a6;
+  --accent: #ecc69b;
+  --line: #574337;
+  --button: #ead0ae;
+  --button-text: #291c15;
+  --danger: #ffb1a2;
+  --focus: #ffd7a2;
+  --paper: #f0e3d0;
+  --paper-detail: #e7d6bd;
+  --paper-ink: #30231f;
+  --paper-accent: #884631;
+  --paper-line: #ba9b81;
+  --body: "PingFang SC", "Microsoft YaHei", sans-serif;
+  --display: "Songti SC", "Noto Serif CJK SC", SimSun, Georgia, serif;
+}
+:root[data-theme="cream-editorial"] {
+  color-scheme: light;
+  --bg: #f2ede4;
+  --surface: #fbf6ec;
+  --inset: #f1e8dc;
+  --text: #372a24;
+  --muted: #65574d;
+  --accent: #814c42;
+  --line: #d3c2b2;
+  --button: #694036;
+  --button-text: #fff8ec;
+  --danger: #a02320;
+  --focus: #814c42;
+  --paper: #f4ece0;
+  --paper-detail: #eadecf;
+  --paper-ink: #3c2b26;
+  --paper-accent: #82483d;
+  --paper-line: #b39b8b;
+}
+:root[data-theme="minimal-score"] {
+  color-scheme: light;
+  --bg: #e8eee9;
+  --surface: #f3f7f3;
+  --inset: #e8eeea;
+  --text: #172f27;
+  --muted: #485d52;
+  --accent: #2d6454;
+  --line: #b5c7bb;
+  --button: #245344;
+  --button-text: #f7fff5;
+  --danger: #96201b;
+  --focus: #225f50;
+  --paper: #e7efe9;
+  --paper-detail: #dce8e0;
+  --paper-ink: #193228;
+  --paper-accent: #2d6755;
+  --paper-line: #8fa79b;
+  --display: "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  color: var(--text);
+  background: radial-gradient(ellipse at 94% -18%, var(--line), transparent 46%), var(--bg);
+  font: 16px/1.65 var(--body);
+}
+button, input { font: inherit; }
+button, a, input { -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+[tabindex="-1"]:focus { outline: none; }
+h1, h2, h3, p { margin: 0; }
+h1, h2, h3, p, button, label { overflow-wrap: anywhere; }
+img { display: block; max-width: 100%; }
+a { color: var(--accent); }
+[hidden] { display: none !important; }
+
+.site-header, .site-footer, .shell {
+  width: min(calc(100% - 38px), 536px);
+  margin-inline: auto;
+}
+.site-header {
+  min-height: 60px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  letter-spacing: .09em;
+  font-weight: 550;
+  border-bottom: 1px solid var(--line);
+}
+.edition-mark {
+  width: 11px; height: 13px; flex: none; border: 1px solid var(--accent);
+  background: linear-gradient(145deg, transparent 54%, var(--accent) 55% 59%, transparent 60%);
+}
+#brand { overflow-wrap: anywhere; }
+.blog-back { margin-left: auto; color: var(--muted); text-decoration: none; white-space: nowrap; }
+.blog-back:hover { color: var(--accent); }
+.shell { flex: 1; padding: 29px 0 39px; }
+.shell[data-view="locked"] { display: grid; align-items: center; padding-block: clamp(24px, 5vh, 58px); }
+.site-footer {
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  text-align: center;
+  font-size: 11px;
+  padding: 15px 0 max(19px, env(safe-area-inset-bottom));
+}
+.screen { display: grid; gap: 18px; animation: arrive .27s ease-out both; }
+@keyframes arrive { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+.hero {
+  position: relative; min-width: 0; isolation: isolate; display: grid; overflow: hidden;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 3px;
+  box-shadow: 0 14px 48px #1c0b0825;
+}
+.hero-art { height: clamp(126px, 38vw, 199px); position: relative; overflow: hidden; background: var(--inset); }
+.hero-art:has(.palette) { display: grid; align-items: end; padding: 23px 24px 13px; }
+.hero-art > img { width: 100%; height: 100%; object-fit: cover; object-position: center 65%; }
+.hero-art::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(180deg, transparent 71%, var(--surface) 100%);
+}
+.hero-heading { display: grid; gap: 14px; padding: 24px clamp(19px, 6vw, 36px) 21px; }
+.hero-art + .hero-heading { padding-top: 14px; }
+.hero-title, .report-title {
+  font: 700 clamp(35px, 9.3vw, 64px)/1.11 var(--display);
+  letter-spacing: -.045em;
+  text-wrap: balance;
+}
+.hero-heading > .lead { max-width: 32em; }
+.lead { color: var(--muted); font-size: 14px; }
+.meta, .kicker { color: var(--accent); font-size: 12px; letter-spacing: .07em; }
+.meta { font-variant-numeric: tabular-nums; }
+.access {
+  display: grid; gap: 9px; margin: 0 clamp(19px, 6vw, 36px) clamp(24px, 6vw, 36px);
+  padding-top: 17px; border-top: 1px solid var(--line);
+}
+:root[data-theme="cream-editorial"] .hero { border-radius: 21px 21px 8px 8px; }
+:root[data-theme="cream-editorial"] .hero-heading { text-align: center; justify-items: center; }
+:root[data-theme="minimal-score"] .hero { border-radius: 0; border-top: 4px solid var(--accent); box-shadow: none; }
+:root[data-theme="minimal-score"] .hero-title { font-size: clamp(32px, 8.9vw, 58px); }
+
+.card { min-width: 0; display: grid; gap: 13px; padding: 18px; background: var(--surface); border: 1px solid var(--line); }
+.field { display: grid; gap: 7px; }
+.field label { font-size: 13px; font-weight: 630; }
+input[type="text"] {
+  width: 100%; padding: 10px 12px; color: var(--text); background: var(--inset);
+  border: 1px solid var(--line); border-radius: 4px;
+}
+input[type="text"]::placeholder { color: var(--muted); font-size: 14px; }
+.error { color: var(--danger); font-size: 13px; }
+.error:empty { display: none; }
+.primary, .secondary, .choice {
+  min-height: 46px; border: 1px solid var(--line); border-radius: 4px;
+  color: var(--text); background: var(--surface); cursor: pointer; text-align: center;
+  padding: 10px 13px; text-decoration: none;
+  transition: border-color .18s ease, background-color .18s ease, transform .18s ease;
+}
+.primary { background: var(--button); color: var(--button-text); font-weight: 680; border-color: transparent; }
+.primary:disabled { opacity: .55; cursor: wait; }
+.secondary { color: var(--accent); }
+.choice:hover, .secondary:hover { border-color: var(--accent); }
+.primary:active, .choice:active { transform: translateY(1px); }
+.secondary:disabled { opacity: .58; cursor: default; }
+.progress-row { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+.progress-row .secondary { min-height: 40px; border: 0; background: transparent; padding: 7px 0; font-size: 13px; }
+.counter { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; letter-spacing: .08em; }
+progress { width: 100%; height: 2px; border: 0; background: var(--line); accent-color: var(--accent); color: var(--accent); }
+progress::-webkit-progress-bar { background: var(--line); }
+progress::-webkit-progress-value { background: var(--accent); }
+progress::-moz-progress-bar { background: var(--accent); }
+.question-heading { margin: clamp(22px, 8svh, 76px) 0 9px; }
+.question {
+  font: 700 clamp(24px, 6vw, 37px)/1.42 var(--display);
+  letter-spacing: -.022em; text-wrap: balance;
+}
+:root[data-theme="cream-editorial"] .question-heading { text-align: center; }
+.choices { display: grid; gap: 9px; }
+.choice { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; line-height: 1.55; }
+.choice[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 3px 0 var(--accent); }
+:root[data-theme="cream-editorial"] .choice { border-radius: 11px; }
+:root[data-theme="minimal-score"] .choice { border-radius: 0; border-inline: 0; border-top: 0; }
+.option-index { color: var(--accent); font: 650 12px/1 ui-monospace, monospace; flex: none; }
+.demo-action { justify-self: start; min-height: 40px; padding-inline: 0; border-color: transparent; background: transparent; font-size: 13px; }
+.photo-layout { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.photo-choice { display: grid; justify-items: stretch; padding: 7px; gap: 7px; text-align: center; }
+.photo-choice span { font-size: 13px; padding-bottom: 4px; }
+.drape {
+  display: grid; align-items: start; justify-items: center; aspect-ratio: 1 / 1.17;
+  padding: 8px 9px 17%; background: var(--swatch); border-radius: 3px; overflow: hidden;
+}
+.drape img {
+  width: 100%; height: 100%; min-height: 0; object-fit: cover; object-position: center 40%;
+  border-radius: 45% 45% 7% 7% / 28% 28% 6% 6%;
+}
+.photo-input { max-width: 100%; width: 100%; color: var(--muted); padding: 5px 0; font-size: 14px; }
+.photo-input::file-selector-button {
+  padding: 8px 10px; color: var(--text); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 4px; margin-right: 7px;
+}
+.portrait-preview { max-height: 230px; max-width: 100%; border-radius: 5px; object-fit: contain; }
+
+.report-intro {
+  position: relative; display: grid; gap: 12px; padding: clamp(22px, 7vw, 37px);
+  color: var(--paper-ink); background: radial-gradient(ellipse at 95% 0%, var(--paper-detail), transparent 70%), var(--paper);
+  border: 1px solid var(--paper-line); border-radius: 0 13px 0 0;
+}
+.report-intro::before { content: ""; display: block; height: 1px; width: 38px; margin-bottom: 5px; background: var(--paper-accent); }
+.report-intro .lead { color: var(--paper-ink); }
+.report-intro .kicker, .report-intro .quote { color: var(--paper-accent); }
+.report-title { font-size: clamp(35px, 9vw, 60px); }
+.report-chart { gap: 15px; }
+.report-chart h2, .section-title { font-size: 16px; font-weight: 680; }
+.radar { width: 100%; height: auto; color: var(--accent); display: block; }
+.axis-list { display: grid; gap: 13px; }
+.axis { display: grid; gap: 4px; }
+.axis-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--muted); }
+.axis-row strong { color: var(--text); font-size: 13px; }
+.axis-track { height: 3px; background: var(--line); position: relative; margin: 4px 6px 0; }
+.axis-track::after {
+  content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--accent);
+  position: absolute; left: var(--score); top: 50%; transform: translate(-50%, -50%);
+}
+.quote { border-left: 2px solid var(--paper-line); padding: 2px 10px; font: 700 18px/1.55 var(--display); }
+.palette { display: flex; gap: 5px; min-width: 0; width: 100%; }
+.palette > span { flex: 1; min-height: 34px; background: var(--swatch); border: 1px solid #716a62; border-radius: 2px; }
+.hero-art .palette { gap: 6px; }
+.hero-art .palette > span { min-height: 80px; border-radius: 50% 50% 2px 2px / 42% 42% 2px 2px; }
+.tip { display: grid; gap: 2px; padding-top: 8px; border-top: 1px solid var(--line); }
+.tip h3 { font-size: 14px; }
+.tip p { color: var(--muted); font-size: 14px; }
+.poster-img { width: 100%; border: 1px solid var(--line); border-radius: 4px; }
+.controls { display: grid; gap: 9px; }
+@media (min-width: 530px) {
+  .shell { padding-top: 40px; }
+  .card { padding: 23px; }
+}
+</style>
+</head>
+<body>
+  <header class="site-header"><span class="edition-mark" aria-hidden="true"></span><span id="brand">我的工作值在哪</span><a class="blog-back" href="/">返回博客 ↗</a></header>
+  <main id="app" class="shell"></main>
+  <footer class="site-footer">仅供趣味娱乐与自我探索参考。</footer>
+  <noscript>请允许此网页运行 JavaScript 以完成测试。</noscript>
+
+  <script type="application/json" id="studio-data">{"accessCode":"STUDIO-DEMO","chart":"bars","coverHook":"你最在意工作的哪一面？","dimensions":[{"high":"重视回报","id":"reward","label":"回报偏好","low":"重视其他"},{"high":"重视时间","id":"time","label":"时间弹性","low":"重视其他"},{"high":"重视成长","id":"growth","label":"成长探索","low":"重视其他"},{"high":"重视氛围","id":"team","label":"协作氛围","low":"重视其他"}],"exampleAnswers":"BBCBAABACCACBBCBAABACCAC","id":"work-worth-preferences","mode":"quiz","preview":true,"questions":[{"choices":[{"label":"先看任务是否省心","scores":{"reward":0}},{"label":"额外投入与回报能否大致相称","scores":{"reward":2}},{"label":"先把奖金规则和到账条件问清","scores":{"reward":5}}],"prompt":"两个项目内容相近，A 的额外投入能换来明确奖金，B 没有额外回报。你更在意？"},{"choices":[{"label":"额外通勤是否能接受","scores":{"time":2}},{"label":"每天留给生活的时间会少多少","scores":{"time":5}},{"label":"环境是否方便专心","scores":{"time":0}}],"prompt":"通勤多一小时，但办公环境更好，你会先比较什么？"},{"choices":[{"label":"愿意为了学习机会接有挑战的部分","scores":{"growth":5}},{"label":"优先选熟悉、能稳定完成的","scores":{"growth":0}},{"label":"确认有人支持后再尝试","scores":{"growth":2}}],"prompt":"有机会接一个不熟悉的新任务，但需要花时间学习，你通常？"},{"choices":[{"label":"岗位的日常安排","scores":{"team":0}},{"label":"遇到问题一般找谁","scores":{"team":2}},{"label":"团队如何沟通分工和处理分歧","scores":{"team":5}}],"prompt":"加入新团队前，只能先问一个问题，你更可能问？"},{"choices":[{"label":"问问考核的大致依据","scores":{"reward":2}},{"label":"希望拿到可以核对的目标和计算方式","scores":{"reward":5}},{"label":"先观察一段时间","scores":{"reward":0}}],"prompt":"每个月的绩效说法不太清楚时，你会？"},{"choices":[{"label":"把非紧急事项留到约定的工作时间","scores":{"time":5}},{"label":"有空就顺手处理","scores":{"time":0}},{"label":"先确认截止时间","scores":{"time":2}}],"prompt":"周末突然有一个非紧急工作请求，你更希望？"},{"choices":[{"label":"按现有流程完成即可","scores":{"growth":0}},{"label":"空闲时试着优化","scores":{"growth":2}},{"label":"主动争取时间试验并复盘效果","scores":{"growth":5}}],"prompt":"在熟悉的日常任务中，你遇到一个能改进的小流程，会？"},{"choices":[{"label":"相关的人能表达主要顾虑","scores":{"team":2}},{"label":"分歧可以被平等讨论，责任和决定说清","scores":{"team":5}},{"label":"尽快确定一个可执行方案","scores":{"team":0}}],"prompt":"方案有分歧时，你认为怎样的沟通最重要？"},{"choices":[{"label":"约定职责、回报和下一次评估时间","scores":{"reward":5}},{"label":"先看自己能否适应","scores":{"reward":0}},{"label":"留意新的职责是否值得继续","scores":{"reward":2}}],"prompt":"岗位职责增加后，短期内工资不变，你会怎么判断？"},{"choices":[{"label":"准备更简短的会议材料","scores":{"time":0}},{"label":"给部分会议留出间隔","scores":{"time":2}},{"label":"保留不被会议切碎的专注时间","scores":{"time":5}}],"prompt":"如果会议安排占满一整天，你最想先调整？"},{"choices":[{"label":"一份可复用的做事方法","scores":{"growth":2}},{"label":"能展示的新能力和下一步探索方向","scores":{"growth":5}},{"label":"一段平稳完成任务的经历","scores":{"growth":0}}],"prompt":"做完一个项目后，你最想带走什么？"},{"choices":[{"label":"讨论是否尊重彼此且可以安全地提问","scores":{"team":5}},{"label":"先把任务完成","scores":{"team":0}},{"label":"意见是否说得具体","scores":{"team":2}}],"prompt":"同事给出不同意见但语气很急，你更在意？"},{"choices":[{"label":"先偏向自由安排","scores":{"reward":0}},{"label":"看当下最需要什么","scores":{"reward":2}},{"label":"优先核对晋升是否伴随明确回报","scores":{"reward":5}}],"prompt":"一个机会提供明确的晋升路径，另一个提供更自由的安排。你会？"},{"choices":[{"label":"看情况第二天处理","scores":{"time":2}},{"label":"提前和团队约好非紧急消息的回复时段","scores":{"time":5}},{"label":"有时间就回复","scores":{"time":0}}],"prompt":"下班后仍会收到不紧急的消息，你更倾向？"},{"choices":[{"label":"找一个小任务实际试试并记录效果","scores":{"growth":5}},{"label":"暂时继续用熟悉的方法","scores":{"growth":0}},{"label":"遇到需要时再了解","scores":{"growth":2}}],"prompt":"看到一个与工作有关的新工具，你会？"},{"choices":[{"label":"给我自行处理的空间","scores":{"team":0}},{"label":"告诉我可以向谁求助","scores":{"team":2}},{"label":"允许先讨论问题，再一起确认下一步","scores":{"team":5}}],"prompt":"你提出一个问题暂时没有答案，你希望团队？"},{"choices":[{"label":"看固定收入与福利的合计","scores":{"reward":2}},{"label":"把固定收入、浮动回报和不确定条件分别列清","scores":{"reward":5}},{"label":"不急着比较收入","scores":{"reward":0}}],"prompt":"比较两份收入不同的机会时，你会？"},{"choices":[{"label":"怎样安排能节省通勤并留出完整休息","scores":{"time":5}},{"label":"哪里办事最方便","scores":{"time":0}},{"label":"团队协作是否顺畅","scores":{"time":2}}],"prompt":"公司允许你选择上班地点，你会先想？"},{"choices":[{"label":"享受熟练带来的稳定","scores":{"growth":0}},{"label":"找机会补一点新知识","scores":{"growth":2}},{"label":"与负责人讨论新的学习目标或尝试范围","scores":{"growth":5}}],"prompt":"现有工作很熟练但半年没接触新内容，你会？"},{"choices":[{"label":"先约定沟通节点","scores":{"team":2}},{"label":"开始时就让相关人对齐分工和决策方式","scores":{"team":5}},{"label":"自己负责清楚的一部分","scores":{"team":0}}],"prompt":"如果一个任务需要跨组配合，你会更喜欢？"},{"choices":[{"label":"确认书面条件、时间和处理负责人","scores":{"reward":5}},{"label":"等后续通知","scores":{"reward":0}},{"label":"找相关人了解预计时间","scores":{"reward":2}}],"prompt":"承诺的补贴迟迟没有说明，你会？"},{"choices":[{"label":"提前准备下周的工作","scores":{"time":0}},{"label":"看心情做一点整理","scores":{"time":2}},{"label":"按计划结束工作，把空余时间留给自己","scores":{"time":5}}],"prompt":"一周里有一天提前完成任务，你更想？"},{"choices":[{"label":"向熟悉的同事简单演示","scores":{"growth":2}},{"label":"整理一个小案例，借分享获得反馈","scores":{"growth":5}},{"label":"先自己继续熟悉","scores":{"growth":0}}],"prompt":"有人邀请你分享一个刚学会的方法，你会？"},{"choices":[{"label":"在不急着归责的前提下讨论原因和分工","scores":{"team":5}},{"label":"尽快修正错误","scores":{"team":0}},{"label":"列出原因和后续步骤","scores":{"team":2}}],"prompt":"当一个任务出现失误，你希望复盘重点是？"}],"results":[{"descriptor":"先把投入和回报看明白","id":"reward","profile":{"growth":40,"reward":100,"team":40,"time":40},"quote":"回报透明，心里才有底","summary":"你的这次选择更重视回报是否清晰。可以分别列出固定收入、浮动部分和额外投入，再判断自己是否接受其中的不确定性。","tips":[{"text":"把固定收入、浮动条件和发放时间分别记下来。","title":"先列清单"},{"text":"职责变化时，确认回报是否会在约定时间重新评估。","title":"约定复看"}],"title":"回报清晰派"},{"descriptor":"先给生活留出完整时间","id":"time","profile":{"growth":40,"reward":40,"team":40,"time":100},"quote":"留白也是生活的一部分","summary":"你的这次选择更在意时间能否自主安排。把工作、通勤与休息分开看，可以帮助你找到最想调整的一个环节。","tips":[{"text":"记录一周工作和往返通勤的估算时长。","title":"算一周时间"},{"text":"先挑一项可协商的安排，试着给自己留出连续休息。","title":"找一个小调整"}],"title":"时间留白派"},{"descriptor":"愿意为新的可能留空间","id":"growth","profile":{"growth":100,"reward":40,"team":40,"time":40},"quote":"每次尝试都能带走一点东西","summary":"你的这次选择更在意学习和尝试。把想获得的能力写具体，比笼统追求成长更容易判断当前机会是否合适。","tips":[{"text":"选一项想练习的能力，给它设定可观察的练习方式。","title":"写下目标"},{"text":"先用一个低风险任务测试新方法，并记录一次反馈。","title":"小步尝试"}],"title":"成长探索派"},{"descriptor":"重视沟通与一起做事的方式","id":"team","profile":{"growth":40,"reward":40,"team":100,"time":40},"quote":"好合作让事情更好推进","summary":"你的这次选择更在意沟通和协作氛围。可以观察遇到分歧时能否提问、如何决策，以及分工是否清楚。","tips":[{"text":"回想最近一次分歧中，谁能决定、大家是否听见彼此。","title":"观察一个场景"},{"text":"开始任务前写下负责人、沟通节点和遇阻时的求助路径。","title":"说清协作方式"}],"title":"舒适协作派"},{"descriptor":"更愿意把几个因素放在一起看","id":"balance","profile":{"growth":40,"reward":40,"team":40,"time":40},"quote":"暂时不必用一个维度定义全部","summary":"你的这次选择在几个方面相对均衡。不同阶段的优先顺序可能变化，先选当前最想改善的一项，会更容易采取行动。","tips":[{"text":"写下当下最重要的两项，并标明可以暂时妥协的部分。","title":"给现在排序"},{"text":"过一段时间重新排序，看看需求有没有变化。","title":"设复盘日期"}],"title":"均衡调配派"},{"descriptor":"希望回报、时间、成长和氛围都被看见","id":"all","profile":{"growth":100,"reward":100,"team":100,"time":100},"quote":"在意很多，也可以一步一步来","summary":"你的这次选择对四个方面都比较关注。条件难以同时满足时，可以先分清不能退让的底线和希望逐步改善的部分。","tips":[{"text":"把必须满足与希望改善的条件分成两栏。","title":"划分底线"},{"text":"选择最重要的一项，列出能进一步确认的具体问题。","title":"逐项核实"}],"title":"全面关注派"}],"revision":"5400a177fef382ae","secondCover":"example","subtitle":"24 个工作场景，整理回报、时间、成长与协作偏好。","theme":"minimal-score","title":"我的工作值在哪"}</script>
+  <script src="./app.js"></script>
+</body>
+</html>

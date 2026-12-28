@@ -143,6 +143,7 @@ function linkKind(href?: string): 'none' | 'external' | 'raw' | 'internal' {
 
           <div class="actions">
             <RouterLink class="btn btn-primary" to="/blog">读文章</RouterLink>
+            <a class="btn btn-ghost" href="/tools/work-worth/index.html">体验小测试</a>
             <a class="btn btn-ghost" href="https://github.com/tsgfx" target="_blank" rel="noopener">GitHub</a>
             <a class="btn btn-ghost" href="mailto:grcsxb269@163.com">联系</a>
           </div>
