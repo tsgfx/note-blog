@@ -224,8 +224,8 @@ function createReport(config) {
     });
     if (config.preview) {
       hero.append(node("p", "meta", "本页面为体验版，尚未接入收款。体验码：STUDIO-DEMO"));
-      hero.append(node("p", "meta", "答题进度保存在本机浏览器，共用设备请注意。"));
     }
+    hero.append(node("p", "meta", "答题进度保存在本机浏览器，共用设备请注意。"));
     hero.append(form);
     mount("locked", view, showFocus);
   }
@@ -375,8 +375,32 @@ function createReport(config) {
     return list;
   }
 
+  function highestDimensions(scores) {
+    const highest = Math.max(...config.dimensions.map(({ id }) => scores[id]));
+    const labels = config.dimensions.filter(({ id }) => scores[id] === highest).map(({ label }) => label);
+    return { highest, labels };
+  }
+
+  function highestDescription(scores) {
+    const { highest, labels } = highestDimensions(scores);
+    return (labels.length > 1 ? "本次并列最高：" : "本次得分最高：") + labels.join("、") + "（" + highest + " 分）";
+  }
+
   function resultScreen(preview, showFocus = true) {
-    const { scores, result, nextResult } = report.evaluate(preview ? undefined : answers);
+    const { scores, result: matchedResult, nextResult } = report.evaluate(preview ? undefined : answers);
+    const tied = !photoMode && highestDimensions(scores).labels.length > 1;
+    const allZero = tied && highestDimensions(scores).highest === 0;
+    const result = tied ? {
+      ...matchedResult,
+      title: allZero ? "尚无突出偏好" : "多项偏好并重",
+      descriptor: allZero ? "本次各维度得分均为 0" : "本次有多个维度得分相同",
+      quote: "可以从最想改善的一项开始",
+      summary: allZero ? "本次各维度得分都为 0，暂不能区分你更看重哪一项。可以结合实际情况重新思考。" : "这些维度本次得分相同，结果不区分先后。偏好可能随阶段变化，可以结合实际情况重新排序。",
+      tips: [
+        { title: "逐项观察", text: "看看这些方面分别有哪些具体需求，区分底线与希望改善的部分。" },
+        { title: "尝试一个调整", text: "先挑一项最想改善的事情，确定一个能采取的小行动。" },
+      ],
+    } : matchedResult;
     const view = node("section", "screen");
     const intro = node("div", "report-intro");
     intro.append(
@@ -386,6 +410,7 @@ function createReport(config) {
       node("p", "quote", "「" + result.quote + "」"),
       node("p", "lead", result.summary),
     );
+    if (!photoMode) intro.append(node("p", "meta", highestDescription(scores)));
     view.append(intro);
     if (photoMode) {
       const colors = node("section", "card");
@@ -500,6 +525,7 @@ function createReport(config) {
     y = print(preview ? "示例结果" : photoMode ? "你的主季型" : "你的结果档案", y + 42, 28, accent);
     y = print(result.title, y + 12, 90, ink, serif, 700, 1.15);
     y = print(result.descriptor, y + 14, 33, accent);
+    if (!photoMode) y = print(highestDescription(scores), y + 12, 27, accent);
     y = print("「" + result.quote + "」", y + 38, 42, ink, serif, 700);
     y += 36;
 
