@@ -119,6 +119,10 @@ function linkKind(href?: string): 'none' | 'external' | 'raw' | 'internal' {
 
 <template>
   <div class="page home">
+    <div class="edition-line" aria-label="网站栏目">
+      <span>一隅 · 笔记与文章</span>
+      <span>RESEARCH / NOTES / IDEAS</span>
+    </div>
     <!-- ───────── 首屏：一张名片 ───────── -->
     <section class="hero">
       <span class="hero-wash" aria-hidden="true" />
@@ -303,12 +307,24 @@ function linkKind(href?: string): 'none' | 'external' | 'raw' | 'internal' {
 
 <style scoped>
 .home {
-  max-width: 52rem;
+  max-width: 68rem;
   margin-inline: auto;
-  padding-top: var(--space-7);
+  padding-top: var(--space-5);
   /* 首屏的墨晕故意画到栏外；不裁掉的话移动端会把布局视口撑宽，
      整页被缩小、固定元素（右下闪念按钮）被推到屏外 */
   overflow-x: clip;
+}
+
+.edition-line {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+  border-block: 1px solid var(--ink);
+  color: var(--ink-2);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.08em;
 }
 
 /* ───────── 首屏 ───────── */
@@ -336,9 +352,10 @@ function linkKind(href?: string): 'none' | 'external' | 'raw' | 'internal' {
 
 .hero-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 16.5rem;
-  gap: var(--space-6);
-  align-items: start;
+  grid-template-columns: minmax(0, 1fr) minmax(15rem, 19rem);
+  gap: clamp(2rem, 7vw, 7rem);
+  align-items: end;
+  padding-block: clamp(3rem, 7vw, 6rem) var(--space-5);
 }
 
 .eyebrow {
@@ -386,7 +403,7 @@ function linkKind(href?: string): 'none' | 'external' | 'raw' | 'internal' {
 .name {
   position: relative;
   display: inline-block;
-  font-size: clamp(38px, 6.4vw, 56px);
+  font-size: clamp(48px, 8vw, 88px);
   font-weight: 600;
   letter-spacing: 0.1em;
   line-height: 1.12;
@@ -468,10 +485,10 @@ function linkKind(href?: string): 'none' | 'external' | 'raw' | 'internal' {
 
 /* 「现在」面板 */
 .now {
-  background: var(--paper-warm, var(--paper));
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-md, 10px);
-  padding: var(--space-4);
+  background: transparent;
+  border-top: 2px solid var(--ink);
+  border-bottom: 1px solid var(--hairline);
+  padding: var(--space-4) 0;
 }
 
 .now-head {
@@ -626,10 +643,11 @@ function linkKind(href?: string): 'none' | 'external' | 'raw' | 'internal' {
 .card {
   display: flex;
   flex-direction: column;
-  padding: var(--space-4);
-  background: var(--paper);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-md, 10px);
+  padding: var(--space-4) 0;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--ink);
+  border-radius: 0;
   transition:
     transform var(--dur-2) var(--ease-out),
     border-color var(--dur-2) var(--ease-soft),

@@ -46,6 +46,7 @@ const SIDEBAR_MIN = 168
 const SIDEBAR_MAX = 420
 const SIDEBAR_DEFAULT = 208
 const sidebarWidth = ref(SIDEBAR_DEFAULT)
+const viewportWidth = ref(typeof window === 'undefined' ? 1024 : window.innerWidth)
 const layoutEl = ref<HTMLElement>()
 
 const sidebarResize = createResizableWidth({
@@ -67,6 +68,19 @@ function onSidebarDown(e: PointerEvent) {
 
 function resetSidebar() {
   sidebarResize.reset()
+}
+
+function onSidebarKeydown(event: KeyboardEvent) {
+  const step = event.shiftKey ? 32 : 16
+  if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+    event.preventDefault()
+    event.stopPropagation()
+    sidebarResize.set(sidebarWidth.value + (event.key === 'ArrowLeft' ? -step : step))
+  } else if (event.key === 'Home') {
+    event.preventDefault()
+    event.stopPropagation()
+    resetSidebar()
+  }
 }
 
 const router = useRouter()
@@ -548,7 +562,15 @@ watch(
   { immediate: true },
 )
 
+function onViewportResize() {
+  viewportWidth.value = window.innerWidth
+  if (sidebarResize.width !== null && viewportWidth.value >= 760) {
+    sidebarResize.set(sidebarResize.width)
+  }
+}
+
 onMounted(() => {
+  window.addEventListener('resize', onViewportResize)
   // 左栏宽度是用户上次拖出来的，先恢复再渲染，避免闪一下变宽
   sidebarResize.restore()
 
@@ -572,6 +594,7 @@ function onNotesReload() {
 }
 
 onBeforeUnmount(() => {
+  window.removeEventListener('resize', onViewportResize)
   window.removeEventListener('keydown', onKeydown)
   window.removeEventListener('notes-reload', onNotesReload)
   sidebarResize.destroy()
@@ -668,14 +691,20 @@ onBeforeUnmount(() => {
         </div>
       </aside>
 
-      <!-- 拖拽把手：单独一列，双保险的键盘无障碍入口是 aria-label + 双击复位 -->
+      <!-- 键盘左右方向键调整宽度，Home 恢复默认；触屏窄屏隐藏把手。 -->
       <div
         class="sidebar-resizer"
         role="separator"
+        tabindex="0"
         aria-orientation="vertical"
-        :aria-label="`调整目录栏宽度，当前 ${sidebarWidth} 像素`"
-        title="拖动调整宽度 · 双击恢复默认"
+        aria-label="调整目录栏宽度"
+        :aria-valuenow="sidebarWidth"
+        :aria-valuemin="SIDEBAR_MIN"
+        :aria-valuemax="Math.max(SIDEBAR_MIN, Math.min(SIDEBAR_MAX, viewportWidth - 420))"
+        :aria-valuetext="`${sidebarWidth} 像素，使用左右方向键调整，Home 恢复默认`"
+        title="拖动或使用方向键调整宽度 · 双击或 Home 恢复默认"
         @pointerdown="onSidebarDown"
+        @keydown="onSidebarKeydown"
         @dblclick="resetSidebar"
       ></div>
 
@@ -697,15 +726,35 @@ onBeforeUnmount(() => {
             <button v-if="query" class="search-clear" type="button" aria-label="清空搜索" @click="query = ''">×</button>
           </div>
           <div class="segments" role="group" aria-label="状态筛选">
-            <button type="button" :class="{ on: status === 'ALL' }" @click="pickStatus('ALL')">全部</button>
-            <button type="button" :class="{ on: status === 'PUBLISHED' }" @click="pickStatus('PUBLISHED')">
+            <button
+              type="button"
+              :class="{ on: status === 'ALL' }"
+              :aria-pressed="status === 'ALL'"
+              @click="pickStatus('ALL')"
+            >
+              全部
+            </button>
+            <button
+              type="button"
+              :class="{ on: status === 'PUBLISHED' }"
+              :aria-pressed="status === 'PUBLISHED'"
+              @click="pickStatus('PUBLISHED')"
+            >
               已发布
             </button>
-            <button type="button" :class="{ on: status === 'DRAFT' }" @click="pickStatus('DRAFT')">草稿</button>
+            <button
+              type="button"
+              :class="{ on: status === 'DRAFT' }"
+              :aria-pressed="status === 'DRAFT'"
+              @click="pickStatus('DRAFT')"
+            >
+              草稿
+            </button>
             <button
               type="button"
               class="seg-stale"
               :class="{ on: status === 'STALE' }"
+              :aria-pressed="status === 'STALE'"
               title="已发布、但发布后又改过：线上还是旧内容"
               @click="pickStatus('STALE')"
             >
@@ -845,6 +894,16 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+.library .page-head {
+  padding-top: var(--space-5);
+  border-top: 2px solid var(--ink);
+}
+
+.library .page-title {
+  font-size: clamp(2rem, 4vw, 3rem);
+  line-height: 1.15;
+}
+
 .layout {
   display: grid;
   /* 侧栏宽度由拖拽决定（--sidebar-w），右侧内容吃满剩余 */

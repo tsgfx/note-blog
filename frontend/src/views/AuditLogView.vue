@@ -84,7 +84,7 @@ onMounted(() => load(0))
       </div>
     </header>
 
-    <p v-if="error" class="error-text">{{ error }}</p>
+    <p v-if="error" class="error-text" role="alert">{{ error }}</p>
     <LoadingRows v-else-if="loading" :rows="10" variant="row" />
     <p v-else-if="!logs.length" class="empty">还没有操作记录。</p>
 
@@ -96,7 +96,7 @@ onMounted(() => load(0))
             v-for="(log, index) in group.items"
             :key="log.id"
             class="log rise"
-            :class="{ 'log-failed': log.action === 'LOGIN_FAILED' }"
+            :class="{ 'log-failed': log.action === 'LOGIN_FAILED' || log.action === 'LOGIN_BLOCKED' }"
             :style="{ '--i': Math.min(index, 10) }"
           >
             <time class="log-time" :datetime="log.createdAt">
@@ -112,7 +112,7 @@ onMounted(() => load(0))
       </section>
     </div>
 
-    <footer v-if="totalPages > 1" class="pager">
+    <nav v-if="totalPages > 1" class="pager" aria-label="操作日志翻页">
       <button class="btn btn-ghost btn-sm" type="button" :disabled="page === 0 || loading" @click="load(page - 1)">
         上一页
       </button>
@@ -125,7 +125,7 @@ onMounted(() => load(0))
       >
         下一页
       </button>
-    </footer>
+    </nav>
   </section>
 </template>
 
@@ -150,6 +150,7 @@ onMounted(() => load(0))
   z-index: 5;
   margin-bottom: var(--space-1);
   padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--hairline);
   background: var(--paper);
   font-family: var(--font-mono);
   font-size: var(--text-sm);
@@ -185,6 +186,7 @@ onMounted(() => load(0))
 }
 
 .log-user {
+  overflow-wrap: anywhere;
   color: var(--ink-2);
 }
 

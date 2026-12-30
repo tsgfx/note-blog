@@ -419,7 +419,7 @@ body::before {
   background: var(--topbar-veil);
   backdrop-filter: saturate(1.6) blur(12px);
   -webkit-backdrop-filter: saturate(1.6) blur(12px);
-  border-bottom: 1px solid transparent;
+  border-bottom: 1px solid var(--hairline);
   box-shadow: 0 0 0 0 transparent;
   transition:
     border-color var(--dur-2) var(--ease-soft),
@@ -1060,8 +1060,12 @@ body::before {
 }
 
 .field:focus {
-  outline: none;
   border-bottom-color: var(--pen);
+}
+
+.field:focus-visible {
+  outline: 2px solid var(--pen);
+  outline-offset: 3px;
 }
 
 .field-label {

@@ -819,6 +819,18 @@ onBeforeUnmount(() => {
   margin-inline: auto;
 }
 
+.reading.is-public .reader-head {
+  padding-top: clamp(1.5rem, 4vw, 3rem);
+  padding-bottom: var(--space-5);
+  border-top: 2px solid var(--ink);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.reading.is-public .reader-title {
+  font-size: clamp(2.25rem, 5vw, 4rem);
+  line-height: 1.2;
+}
+
 .reading.is-public .reader-head,
 .reading.is-public .prose,
 .reading.is-public .adjacent-nav,

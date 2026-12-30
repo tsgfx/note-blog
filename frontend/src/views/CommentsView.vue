@@ -130,7 +130,7 @@ onMounted(() => load(0))
       </div>
     </header>
 
-    <p v-if="error" class="error-text">{{ error }}</p>
+    <p v-if="error" class="error-text" role="alert">{{ error }}</p>
     <LoadingRows v-else-if="loading" :rows="8" variant="row" />
     <p v-else-if="!comments.length" class="empty">还没有评论。</p>
 
@@ -217,7 +217,7 @@ onMounted(() => load(0))
       </li>
     </ol>
 
-    <footer v-if="totalPages > 1" class="pager">
+    <nav v-if="totalPages > 1" class="pager" aria-label="评论翻页">
       <button class="btn btn-ghost btn-sm" type="button" :disabled="page === 0 || loading" @click="load(page - 1)">
         上一页
       </button>
@@ -230,7 +230,7 @@ onMounted(() => load(0))
       >
         下一页
       </button>
-    </footer>
+    </nav>
   </section>
 </template>
 
@@ -242,15 +242,15 @@ onMounted(() => load(0))
 .comment-rows {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: 0;
+  margin: 0;
+  padding: 0;
   list-style: none;
 }
 
 .comment-row {
-  padding: var(--space-4);
-  background: var(--paper);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-2);
+  padding: var(--space-5) 0;
+  border-bottom: 1px solid var(--hairline);
 }
 
 .row-author.is-author {
@@ -269,7 +269,7 @@ onMounted(() => load(0))
 .reply-form {
   margin-top: var(--space-3);
   padding-top: var(--space-3);
-  border-top: 1px dashed var(--rule);
+  border-top: 1px dashed var(--hairline);
 }
 
 .reply-input {
@@ -280,8 +280,8 @@ onMounted(() => load(0))
   line-height: 1.7;
   color: var(--ink);
   background: var(--paper);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-2);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
   resize: vertical;
 }
 
@@ -295,13 +295,12 @@ onMounted(() => load(0))
 
 .reply-count {
   font-size: 0.82rem;
-  color: var(--warn, #a4622a);
+  color: var(--code-number);
 }
 
 /* 已隐藏的行降饱和：一眼能看出「这条不在公开页」 */
 .is-hidden {
-  opacity: 0.66;
-  border-style: dashed;
+  border-bottom-style: dashed;
 }
 
 .row-head {
@@ -321,26 +320,26 @@ onMounted(() => load(0))
 .badge-hidden {
   padding: 0 var(--space-1);
   font-size: 0.72rem;
-  color: var(--warn, #a4622a);
+  color: var(--code-number);
   border: 1px solid currentColor;
-  border-radius: var(--radius-1);
+  border-radius: var(--radius-sm);
 }
 
 .row-time {
   font-size: 0.78rem;
-  color: var(--ink-faint);
+  color: var(--ink-3);
 }
 
 .row-ip {
   font-family: var(--font-mono, ui-monospace, monospace);
   font-size: 0.75rem;
-  color: var(--ink-faint);
+  color: var(--ink-3);
 }
 
 .row-body {
   font-size: 0.92rem;
   line-height: 1.7;
-  color: var(--ink-soft);
+  color: var(--ink-2);
   white-space: pre-wrap;
   word-break: break-word;
 }
@@ -355,8 +354,10 @@ onMounted(() => load(0))
 
 .row-note {
   font-size: 0.8rem;
-  color: var(--ink-faint);
-  text-decoration: none;
+  color: var(--ink-3);
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 a.row-note:hover {
@@ -365,15 +366,29 @@ a.row-note:hover {
 
 .row-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
 }
 
+.reply-input:focus-visible {
+  outline: 2px solid var(--pen);
+  outline-offset: 2px;
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  margin-top: var(--space-6);
+}
+
 .btn-danger {
-  color: var(--danger, #a33);
+  color: var(--danger);
 }
 
 .btn-danger:hover {
-  border-color: var(--danger, #a33);
+  border-color: var(--danger);
 }
 
 @media (max-width: 640px) {

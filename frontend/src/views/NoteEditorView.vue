@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
-import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
+import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
 import { EditorContent } from '@tiptap/vue-3'
 import type { Editor } from '@tiptap/vue-3'
 import {
@@ -24,6 +24,8 @@ import { confirmAction, notify } from '../lib/feedback'
 import { useBodyScrollLock } from '../lib/scrollLock'
 import { ensureKatex, hasMath, renderMarkdown } from '../lib/markdown'
 import { createRichMarkdownEditor } from '../lib/richMarkdownEditor'
+import { createRichMarkdownSync } from '../lib/richMarkdownSync'
+import EditorMetadataFields from '../components/EditorMetadataFields.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -52,14 +54,15 @@ watch(mode, (value) => {
   }
 })
 
-const loading = ref(false)
+const loading = ref(!isNew.value)
+const loadError = ref('')
 const saving = ref(false)
 /** 保存成功后正在等服务端生成摘要与标签（比保存本身慢，按钮文案要区分开） */
 const metaWorking = ref(false)
 const uploading = ref(false)
 const noteId = ref<number>()
 const title = ref('')
-const titleField = ref<HTMLInputElement>()
+const titleField = ref<InstanceType<typeof EditorMetadataFields>>()
 const summary = ref('')
 const tagsText = ref('')
 const contentMd = ref('')
@@ -137,25 +140,21 @@ const wordCount = computed(() => contentMd.value.replace(/\s+/g, '').length)
 const editor = shallowRef<Editor>()
 /** 编辑器状态版本号：每次事务 +1，让工具栏的 active/disabled 重新求值 */
 const tick = ref(0)
-let syncTimer: number | undefined
 
 function getMarkdown(): string {
   const storage = editor.value?.storage as Record<string, { getMarkdown: () => string }> | undefined
   return storage?.markdown?.getMarkdown() ?? contentMd.value
 }
 
-/** 富文本 → markdown（防抖）：键入时全量序列化会浪费，攒 300ms */
-function scheduleMarkdownSync() {
-  window.clearTimeout(syncTimer)
-  syncTimer = window.setTimeout(() => {
-    contentMd.value = getMarkdown()
-  }, 300)
-}
-
-function flushMarkdown(fromRich = false) {
-  window.clearTimeout(syncTimer)
-  if (editor.value && (mode.value === 'rich' || fromRich)) contentMd.value = getMarkdown()
-}
+/** 保存和切换前冲刷待处理的富文本输入。 */
+const markdownSync = createRichMarkdownSync({
+  readMarkdown: getMarkdown,
+  writeMarkdown: (value) => {
+    contentMd.value = value
+  },
+  isRichMode: () => Boolean(editor.value) && mode.value === 'rich',
+})
+const flushMarkdown = markdownSync.flush
 
 function createEditor() {
   editor.value = createRichMarkdownEditor({
@@ -163,7 +162,7 @@ function createEditor() {
     onImageFile: (file) => void uploadAndInsert(file),
     onUpdate: () => {
       tick.value++
-      scheduleMarkdownSync()
+      markdownSync.schedule()
     },
     onTransaction: () => {
       tick.value++
@@ -175,11 +174,10 @@ function createEditor() {
 }
 
 onBeforeUnmount(() => {
-  window.clearTimeout(syncTimer)
   window.clearInterval(draftTimer)
   // 最后 10 秒内的改动也留下：悄悄关标签页时至少还有本机草稿
-  flushMarkdown()
-  writeDraft()
+  if (!finished.value) writeDraft()
+  markdownSync.dispose()
   editor.value?.destroy()
 })
 
@@ -196,6 +194,8 @@ function fillFrom(note: { title: string; summary?: string; tags: string[]; conte
 let draftTimer = 0
 
 function writeDraft() {
+  if (finished.value) return
+  markdownSync.flushPending()
   if (!dirty.value) return
   const at = writeEditorDraft({
     id: editorDraftId(slug.value),
@@ -241,8 +241,22 @@ async function restoreDraftIfAny() {
   notify('已恢复草稿，记得保存')
 }
 
+function onPageHide() {
+  writeDraft()
+}
+
+function onBeforeUnload(event: BeforeUnloadEvent) {
+  writeDraft()
+  if (!finished.value && dirty.value) {
+    event.preventDefault()
+    event.returnValue = ''
+  }
+}
+
 onMounted(async () => {
   window.addEventListener('keydown', onKeydown)
+  window.addEventListener('pagehide', onPageHide)
+  window.addEventListener('beforeunload', onBeforeUnload)
   if (isNew.value) {
     contentMd.value = '# 标题\n\n'
     savedSnapshot.value = snapshot.value
@@ -255,7 +269,8 @@ onMounted(async () => {
       fillFrom(note)
       savedSnapshot.value = snapshot.value
     } catch (e) {
-      notify(e instanceof Error ? e.message : String(e), 'error')
+      loadError.value = e instanceof Error ? e.message : String(e)
+      return
     } finally {
       loading.value = false
     }
@@ -266,10 +281,14 @@ onMounted(async () => {
   await restoreDraftIfAny()
   draftTimer = window.setInterval(writeDraft, 10_000)
   // 新笔记直接把光标放进标题框：第一个动作永远是起标题，不用先点一下
-  if (isNew.value) void nextTick(() => titleField.value?.focus())
+  if (isNew.value) void nextTick(() => titleField.value?.focusTitle())
 })
 
-onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKeydown)
+  window.removeEventListener('pagehide', onPageHide)
+  window.removeEventListener('beforeunload', onBeforeUnload)
+})
 
 function parseTags(): string[] {
   return tagsText.value
@@ -278,7 +297,19 @@ function parseTags(): string[] {
     .filter(Boolean)
 }
 
+let saveNavigation = false
+
+async function moveToSavedEditor(savedSlug: string): Promise<boolean> {
+  saveNavigation = true
+  try {
+    return !(await router.replace({ name: 'editor', params: { slug: savedSlug } }))
+  } finally {
+    saveNavigation = false
+  }
+}
+
 async function save(publishAfter = false) {
+  if (saving.value || uploading.value || loadError.value) return
   if (!title.value.trim()) {
     notify('标题不能为空', 'error')
     return
@@ -291,6 +322,12 @@ async function save(publishAfter = false) {
   }
   saving.value = true
   metaWorking.value = false
+  const originalDraftId = editorDraftId(slug.value)
+  const activeEditor = editor.value
+  activeEditor?.setEditable(false, false)
+  let saved = false
+  let published = false
+  let routeChanged = false
   const input: NoteInput = {
     title: title.value.trim(),
     summary: summary.value.trim(),
@@ -298,21 +335,30 @@ async function save(publishAfter = false) {
     tags: parseTags(),
   }
   try {
-    const note = isNew.value ? await createNote(input) : await updateNote(noteId.value!, input)
+    const note = noteId.value === undefined ? await createNote(input) : await updateNote(noteId.value, input)
     noteId.value = note.id
     slug.value = note.slug
     savedSnapshot.value = snapshot.value
-    clearDraft()
-    // 新建的笔记先把自己变成一个真实的路由，刷新或返回时才不会回到空白页
-    if (isNew.value) await router.replace({ name: 'editor', params: { slug: note.slug } })
-
+    saved = true
+    clearEditorDraft(originalDraftId)
+    draftSavedAt.value = ''
     if (publishAfter) {
       await publishNote(note.id)
+      published = true
       finished.value = true
       notify('已保存并发布')
-      router.push({ name: 'note-detail', params: { slug: note.slug } })
+      saveNavigation = true
+      try {
+        routeChanged = !(await router.push({ name: 'note-detail', params: { slug: note.slug } }))
+      } finally {
+        saveNavigation = false
+      }
+      if (!routeChanged) finished.value = false
       return
     }
+
+    // 保持旧视图锁定直到新路由完成切换，避免加载期间的输入被服务器快照覆盖。
+    if (isNew.value) routeChanged = await moveToSavedEditor(note.slug)
 
     // 保存后留在原地：以前一保存就跳详情页，接着改还得再点回来。
     // 想走直接点「取消」或面包屑即可。
@@ -334,9 +380,28 @@ async function save(publishAfter = false) {
       notify('已保存')
     }
   } catch (e) {
-    notify(e instanceof Error ? e.message : String(e), 'error')
+    if (published) finished.value = false
+    const message = e instanceof Error ? e.message : String(e)
+    if (saved && publishAfter && isNew.value && slug.value) {
+      try {
+        routeChanged = await moveToSavedEditor(slug.value)
+      } catch {
+        // 已保存；路由切换失败时保留当前表单，下一次保存仍更新同一篇笔记。
+      }
+    }
+    notify(
+      published
+        ? `已保存并发布，但打开文章失败：${message}`
+        : saved && publishAfter
+          ? `已保存，但发布未完成：${message}`
+          : message,
+      'error',
+    )
   } finally {
-    saving.value = false
+    if (!routeChanged) {
+      if (activeEditor && !activeEditor.isDestroyed) activeEditor.setEditable(true, false)
+      saving.value = false
+    }
   }
 }
 
@@ -352,9 +417,13 @@ function onKeydown(event: KeyboardEvent) {
   }
 }
 
-onBeforeRouteLeave(async () => {
+async function confirmEditorNavigation() {
+  if (saving.value && !saveNavigation && !finished.value) {
+    notify('正在保存，请稍候')
+    return false
+  }
   // 富文本的防抖同步可能还压着 300ms，离开前先冲一遍
-  flushMarkdown()
+  markdownSync.flushPending()
   if (finished.value || !dirty.value) return true
   const discard = await confirmAction({
     title: '放弃未保存的修改？',
@@ -364,9 +433,15 @@ onBeforeRouteLeave(async () => {
     danger: true,
   })
   // 明确选择放弃才清草稿；停在页面上时草稿要留着
-  if (discard) clearDraft()
+  if (discard) {
+    finished.value = true
+    clearDraft()
+  }
   return discard
-})
+}
+
+onBeforeRouteLeave(confirmEditorNavigation)
+onBeforeRouteUpdate((to, from) => (to.params.slug === from.params.slug ? true : confirmEditorNavigation()))
 
 /* ───────── 图片上传：选文件 / 粘贴 / 拖拽，两条模式共用 ───────── */
 
@@ -715,6 +790,10 @@ function isDisabled(tool: ToolDef): boolean {
 <template>
   <section class="editor">
     <p v-if="loading" class="empty">正在打开…</p>
+    <div v-else-if="loadError" class="editor-error" role="alert">
+      <p>笔记未能打开：{{ loadError }}</p>
+      <RouterLink class="btn btn-ghost btn-sm" to="/notes">返回笔记</RouterLink>
+    </div>
 
     <template v-else>
       <header class="editor-bar">
@@ -735,6 +814,7 @@ function isDisabled(tool: ToolDef): boolean {
               type="button"
               role="tab"
               :aria-selected="mode === 'rich'"
+              :disabled="saving || uploading"
               :class="{ 'is-active': mode === 'rich' }"
               @click="mode = 'rich'"
             >
@@ -745,20 +825,23 @@ function isDisabled(tool: ToolDef): boolean {
               type="button"
               role="tab"
               :aria-selected="mode === 'source'"
+              :disabled="saving || uploading"
               :class="{ 'is-active': mode === 'source' }"
               @click="mode = 'source'"
             >
               Markdown 源码
             </button>
           </div>
-          <button class="btn btn-ghost btn-sm" type="button" :disabled="uploading" @click="pickImage">
+          <button class="btn btn-ghost btn-sm" type="button" :disabled="uploading || saving" @click="pickImage">
             {{ uploading ? '上传中' : '插入图片' }}
           </button>
-          <button class="btn btn-text" type="button" @click="router.back()">取消</button>
+          <button class="btn btn-text" type="button" :disabled="saving || uploading" @click="router.back()">
+            取消
+          </button>
           <button
             class="btn btn-primary btn-sm"
             type="button"
-            :disabled="saving"
+            :disabled="saving || uploading"
             title="保存后留在本页（⌘/Ctrl+S）"
             @click="save()"
           >
@@ -767,7 +850,7 @@ function isDisabled(tool: ToolDef): boolean {
           <button
             class="btn btn-ghost btn-sm"
             type="button"
-            :disabled="saving"
+            :disabled="saving || uploading"
             title="保存、发布并打开文章页（⌘/Ctrl+Shift+S）"
             @click="saveAndPublish"
           >
@@ -784,29 +867,16 @@ function isDisabled(tool: ToolDef): boolean {
         />
       </header>
 
-      <div class="meta">
-        <input
-          ref="titleField"
-          v-model="title"
-          class="field title-field"
-          placeholder="标题"
-          aria-label="标题"
-          autocomplete="off"
-        />
-        <div class="meta-row">
-          <input
-            v-model="summary"
-            class="field"
-            placeholder="摘要（可选，会显示在博客列表）"
-            aria-label="摘要"
-            autocomplete="off"
-          />
-          <input v-model="tagsText" class="field" placeholder="标签，用逗号分隔" aria-label="标签" autocomplete="off" />
-        </div>
-      </div>
+      <EditorMetadataFields
+        ref="titleField"
+        v-model:title="title"
+        v-model:summary="summary"
+        v-model:tags="tagsText"
+        :disabled="saving || uploading"
+      />
 
       <!-- ── 富文本模式 ── -->
-      <div v-show="mode === 'rich'" class="rich-wrap">
+      <div v-show="mode === 'rich'" class="rich-wrap" :inert="saving">
         <div class="toolbar" role="toolbar" aria-label="格式工具栏">
           <template v-for="(tool, index) in richToolbar" :key="tool.title">
             <span v-if="index === 2 || index === 9 || index === 14 || index === 17" class="toolbar-sep" />
@@ -868,7 +938,7 @@ function isDisabled(tool: ToolDef): boolean {
       </div>
 
       <!-- ── 源码模式（双栏） ── -->
-      <div v-show="mode === 'source'" class="source-wrap">
+      <div v-show="mode === 'source'" class="source-wrap" :inert="saving">
         <div class="toolbar" role="toolbar" aria-label="Markdown 快捷操作">
           <button
             v-for="item in sourceToolbar"
@@ -902,6 +972,7 @@ function isDisabled(tool: ToolDef): boolean {
                 ref="bodyEl"
                 v-model="contentMd"
                 spellcheck="false"
+                :readonly="saving"
                 aria-label="正文"
                 @paste="onPaste"
                 @scroll="onBodyScroll"
@@ -958,13 +1029,24 @@ function isDisabled(tool: ToolDef): boolean {
   padding: var(--space-5) var(--space-5) var(--space-6);
 }
 
+.editor-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-5) 0;
+  border-top: 2px solid var(--ink);
+  color: var(--danger);
+}
+
 .editor-bar {
   position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
-  padding-bottom: var(--space-4);
+  padding-block: var(--space-4);
+  border-top: 2px solid var(--ink);
   border-bottom: 1px solid var(--hairline);
   flex-wrap: wrap;
 }
@@ -1044,27 +1126,6 @@ function isDisabled(tool: ToolDef): boolean {
   height: 1px;
   overflow: hidden;
   clip: rect(0 0 0 0);
-}
-
-.meta {
-  padding: var(--space-5) 0 var(--space-4);
-}
-
-.title-field {
-  font-family: var(--font-serif);
-  font-size: var(--text-h2);
-  padding: var(--space-2) 0;
-}
-
-.meta-row {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-  gap: var(--space-5);
-  margin-top: var(--space-3);
-}
-
-.meta-row .field {
-  font-size: var(--text-sm);
 }
 
 /* ── 工具栏（两模式共用样式） ── */
@@ -1345,10 +1406,6 @@ function isDisabled(tool: ToolDef): boolean {
   .frame {
     height: auto;
     min-height: 360px;
-  }
-
-  .meta-row {
-    grid-template-columns: 1fr;
   }
 }
 

@@ -105,6 +105,33 @@ test('restore clamps saved width and reset emits the caller-visible default sign
   assert.equal(browser.storage.has('w'), false)
 })
 
+test('programmatic width changes clamp and persist, and ignore narrow viewports', () => {
+  const browser = installBrowser()
+  const applied: Array<number | null> = []
+  const controller = createResizableWidth({
+    storageKey: 'w',
+    minWidth: 200,
+    maxWidth: 500,
+    viewportReserve: 400,
+    minViewportWidth: 700,
+    resizingClass: 'resizing',
+    measureWidth: (x) => x,
+    setWidth: (value) => applied.push(value),
+  })
+
+  controller.set(900)
+  assert.equal(controller.width, 500)
+  assert.equal(browser.storage.get('w'), '500')
+  ;(window as unknown as { innerWidth: number }).innerWidth = 750
+  controller.set(500)
+  assert.equal(controller.width, 350)
+  assert.equal(browser.storage.get('w'), '350')
+  ;(window as unknown as { innerWidth: number }).innerWidth = 600
+  controller.set(250)
+  assert.equal(controller.width, 350)
+  assert.deepEqual(applied, [500, 350])
+})
+
 test('small viewports do not start dragging and destroy removes drag state', () => {
   const browser = installBrowser()
   ;(window as unknown as { innerWidth: number }).innerWidth = 600

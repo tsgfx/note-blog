@@ -295,7 +295,14 @@ async function submit() {
 
       <div class="field-block">
         <label class="field-label" for="new-password">新密码</label>
-        <input id="new-password" v-model="newPassword" class="field" type="password" autocomplete="new-password" />
+        <input
+          id="new-password"
+          v-model="newPassword"
+          class="field"
+          type="password"
+          autocomplete="new-password"
+          aria-describedby="password-rules"
+        />
       </div>
 
       <div class="field-block">
@@ -306,17 +313,19 @@ async function submit() {
           class="field"
           type="password"
           autocomplete="new-password"
+          aria-describedby="password-rules"
         />
       </div>
 
-      <ul class="rules">
+      <ul id="password-rules" class="rules" aria-label="新密码要求">
         <li v-for="rule in rules" :key="rule.label" class="rule" :class="{ 'is-ok': rule.ok, 'is-off': !rule.touched }">
           <span class="rule-dot" aria-hidden="true" />
-          {{ rule.label }}
+          {{ rule.label
+          }}<span class="sr-only">：{{ !rule.touched ? '尚未填写' : rule.ok ? '已满足' : '未满足' }}</span>
         </li>
       </ul>
 
-      <p v-if="error" class="error-text field-gap">{{ error }}</p>
+      <p v-if="error" class="error-text field-gap" role="alert">{{ error }}</p>
 
       <button class="btn btn-primary settings-submit" type="submit" :disabled="submitting || !allRulesOk">
         {{ submitting ? '修改中' : '修改密码' }}
@@ -498,7 +507,7 @@ async function submit() {
       </div>
 
       <div v-if="searchInsights && searchInsights.topZeroHits.length" class="insights-block">
-        <h3 class="insights-subhead">💡 读者在搜但库里没有的词（高频未满足需求）</h3>
+        <h3 class="insights-subhead">读者在搜但库里没有的词（高频未满足需求）</h3>
         <ul class="insights-list">
           <li v-for="item in searchInsights.topZeroHits" :key="item.query" class="insights-row">
             <span class="insights-query-tag">{{ item.query }}</span>
@@ -510,7 +519,7 @@ async function submit() {
       <p v-else-if="searchInsights" class="muted maint-gap">暂无零结果搜索记录，读者的检索需求均已得到有效匹配。</p>
 
       <div v-if="searchInsights && searchInsights.topQueries.length" class="insights-block">
-        <h3 class="insights-subhead">🔥 读者最关心的热门技术检索</h3>
+        <h3 class="insights-subhead">读者最关心的热门技术检索</h3>
         <ul class="insights-list">
           <li v-for="item in searchInsights.topQueries" :key="item.query" class="insights-row">
             <span class="insights-query-tag popular">{{ item.query }}</span>
@@ -547,9 +556,9 @@ async function submit() {
 
       <div v-else-if="inboxConfig" class="inbox-config-box">
         <div class="field-block">
-          <label class="field-label">接口地址 (Webhook URL)</label>
+          <label class="field-label" for="inbox-endpoint">接口地址 (Webhook URL)</label>
           <div class="copy-input-row">
-            <input class="field field-code" type="text" readonly :value="inboxConfig.endpointUrl" />
+            <input id="inbox-endpoint" class="field field-code" type="text" readonly :value="inboxConfig.endpointUrl" />
             <button class="btn btn-ghost btn-sm" type="button" @click="copyText(inboxConfig.endpointUrl, '接口地址')">
               复制
             </button>
@@ -557,9 +566,10 @@ async function submit() {
         </div>
 
         <div class="field-block">
-          <label class="field-label">授权 Token (X-Inbox-Token)</label>
+          <label class="field-label" for="inbox-token">授权 Token (X-Inbox-Token)</label>
           <div class="copy-input-row">
             <input
+              id="inbox-token"
               class="field field-code"
               :type="showToken ? 'text' : 'password'"
               readonly
@@ -575,7 +585,7 @@ async function submit() {
         </div>
 
         <div class="field-block">
-          <label class="field-label">终端测试命令 (cURL)</label>
+          <span class="field-label">终端测试命令 (cURL)</span>
           <div class="code-copy-wrapper">
             <pre class="curl-code-snippet"><code>{{ inboxConfig.curlExample }}</code></pre>
             <button
@@ -589,7 +599,7 @@ async function submit() {
         </div>
 
         <div class="shortcut-tip">
-          <strong>📱 如何配置 iOS 快捷指令：</strong>
+          <strong>如何配置 iOS 快捷指令：</strong>
           <ol class="shortcut-steps">
             <li>在「快捷指令」App 新建一个接收文本或分享输入的动作；</li>
             <li>添加「获取 URL 内容」，方法选 <code>POST</code>，填入上方 Webhook 地址；</li>
@@ -651,7 +661,7 @@ async function submit() {
 }
 
 .rule.is-off {
-  opacity: 0.55;
+  color: var(--ink-3);
 }
 
 .rule:not(.is-off):not(.is-ok) {
@@ -749,7 +759,7 @@ async function submit() {
 }
 
 .integrity-path {
-  background: rgba(0, 0, 0, 0.05);
+  background: var(--paper-deep);
   padding: 1px 4px;
   border-radius: var(--radius-sm);
   font-family: var(--font-mono);
@@ -913,6 +923,7 @@ async function submit() {
 
 .insights-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
@@ -932,6 +943,7 @@ async function submit() {
   border-radius: 4px;
   background: rgba(164, 67, 58, 0.08);
   color: var(--danger);
+  overflow-wrap: anywhere;
 }
 
 .insights-query-tag.popular {
@@ -964,6 +976,7 @@ async function submit() {
 }
 
 .field-code {
+  min-width: 0;
   font-family: var(--font-mono);
   font-size: 12px;
   background: var(--paper-deep);
@@ -1010,7 +1023,7 @@ async function submit() {
 }
 .shortcut-steps code {
   font-family: var(--font-mono);
-  background: rgba(0, 0, 0, 0.06);
+  background: var(--surface);
   padding: 1px 4px;
   border-radius: 3px;
 }
@@ -1021,5 +1034,18 @@ async function submit() {
 
 .lightning-icon {
   color: #d97706;
+}
+@media (max-width: 480px) {
+  .insights-summary-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .copy-input-row {
+    flex-wrap: wrap;
+  }
+
+  .field-code {
+    flex: 1 1 100%;
+  }
 }
 </style>

@@ -55,6 +55,12 @@ function onScroll() {
 }
 
 function onGlobalKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape' && menuEl.value?.open) {
+    event.preventDefault()
+    closeMenu()
+    menuEl.value.querySelector('summary')?.focus()
+    return
+  }
   if ((event.metaKey || event.ctrlKey) && (event.key === 'j' || event.key === 'J')) {
     if (signedIn.value) {
       event.preventDefault()
@@ -73,15 +79,21 @@ function onGlobalKeydown(event: KeyboardEvent) {
   }
 }
 
+function onOutsidePointer(event: PointerEvent) {
+  if (menuEl.value?.open && event.target instanceof Node && !menuEl.value.contains(event.target)) closeMenu()
+}
+
 onMounted(() => {
   onScroll()
   window.addEventListener('scroll', onScroll, { passive: true })
   window.addEventListener('keydown', onGlobalKeydown)
+  window.addEventListener('pointerdown', onOutsidePointer)
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('scroll', onScroll)
   window.removeEventListener('keydown', onGlobalKeydown)
+  window.removeEventListener('pointerdown', onOutsidePointer)
 })
 
 function signOut() {
@@ -284,8 +296,8 @@ function signOut() {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
+  width: 36px;
+  height: 36px;
 }
 
 .glyph {

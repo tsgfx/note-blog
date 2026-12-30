@@ -423,6 +423,16 @@ onMounted(() => {
 </template>
 
 <style scoped>
+.blog .page-head {
+  padding-block: clamp(2rem, 5vw, 4rem) var(--space-5);
+  border-top: 2px solid var(--ink);
+}
+
+.blog .page-title {
+  font-size: clamp(3rem, 7vw, 5.5rem);
+  line-height: 1.05;
+}
+
 .title-row {
   display: flex;
   align-items: center;

@@ -25,6 +25,8 @@ export interface ResizableWidthController {
   /** null = 尚未显式设置，当前展示的是调用方自己的默认宽度 */
   readonly width: number | null
   pointerDown(event: PointerEvent): void
+  /** 以像素设置并保存宽度，使用与拖拽相同的视口约束。 */
+  set(px: number): void
   reset(): void
   restore(): void
   destroy(): void
@@ -82,6 +84,16 @@ export function createResizableWidth(options: ResizableWidthOptions): ResizableW
       document.body.classList.add(options.resizingClass)
       window.addEventListener('pointermove', onMove)
       window.addEventListener('pointerup', onUp)
+    },
+
+    set(px: number) {
+      if (!Number.isFinite(px) || window.innerWidth < options.minViewportWidth) return
+      const next = apply(px)
+      try {
+        localStorage.setItem(options.storageKey, String(next))
+      } catch {
+        // 不影响本次调整
+      }
     },
 
     reset() {
