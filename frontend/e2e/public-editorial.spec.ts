@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { profile } from '../src/lib/profile'
+const hiddenNames = ['郭瑞超', 'Ruichao Guo']
 
 const article = {
   id: 1,
@@ -39,9 +39,10 @@ for (const viewport of [
     await page.setViewportSize(viewport)
     await page.goto('/')
     await expect(page.getByRole('heading', { name: '一隅笔记', exact: true })).toBeVisible()
-    await expect(page.locator('body')).not.toContainText(profile.name)
-    await expect(page.locator('body')).not.toContainText(profile.latin)
-    await expect(page.locator('meta[name="description"]')).not.toHaveAttribute('content', new RegExp(profile.name))
+    for (const name of hiddenNames) {
+      await expect(page.locator('body')).not.toContainText(name)
+      await expect(page.locator('meta[name="description"]')).not.toHaveAttribute('content', new RegExp(name))
+    }
     await expect(page.locator('meta[name="author"]')).toHaveCount(0)
     await expect(page.getByRole('link', { name: '体验小测试' })).toHaveAttribute('href', '/tools/work-worth/index.html')
     await page.getByRole('link', { name: '读文章' }).click()

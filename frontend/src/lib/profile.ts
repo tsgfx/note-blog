@@ -45,10 +45,6 @@ export interface Track {
 }
 
 export interface Profile {
-  /** 中文名，首屏大字 */
-  name: string
-  /** 英文名 */
-  latin: string
   /** 常用 ID */
   handle: string
   /** 一行定位，做字距展开入场 */
@@ -83,8 +79,6 @@ export interface Profile {
 }
 
 export const profile: Profile = {
-  name: '郭瑞超',
-  latin: 'Ruichao Guo',
   handle: 'tsgfx',
   role: '三维视觉 · 大模型工程',
   status: '计算机技术硕士在读',
