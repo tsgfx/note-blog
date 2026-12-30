@@ -148,8 +148,6 @@ function linkKind(href?: string): 'none' | 'external' | 'raw' | 'internal' {
           <div class="actions">
             <RouterLink class="btn btn-primary" to="/blog">读文章</RouterLink>
             <a class="btn btn-ghost" href="/tools/work-worth/index.html">体验小测试</a>
-            <a class="btn btn-ghost" href="https://github.com/tsgfx" target="_blank" rel="noopener">GitHub</a>
-            <a class="btn btn-ghost" href="mailto:grcsxb269@163.com">联系</a>
           </div>
 
           <ul class="links" aria-label="更多入口">
@@ -187,10 +185,40 @@ function linkKind(href?: string): 'none' | 'external' | 'raw' | 'internal' {
       </div>
 
       <nav class="anchors" aria-label="页内导航">
+        <a href="#recent">近作</a>
         <a href="#focus">项目</a>
         <a href="#track">经历</a>
-        <a href="#recent">近作</a>
       </nav>
+    </section>
+
+    <!-- ───────── 近作 ───────── -->
+    <section id="recent" class="block recent">
+      <header class="sec-head reveal">
+        <div>
+          <p class="sec-kicker">Library</p>
+          <h2 class="sec-title">近作</h2>
+        </div>
+        <p v-if="statsShown.published || statsShown.tags" class="lib-stat">
+          已公开 <b>{{ statsShown.published }}</b> 篇 · <b>{{ statsShown.tags }}</b> 个标签
+        </p>
+      </header>
+
+      <ol v-if="posts.length" class="posts">
+        <li v-for="post in posts" :key="post.id" class="post">
+          <RouterLink class="post-link" :to="{ name: 'blog-detail', params: { slug: post.slug } }">
+            <time class="post-date" :datetime="post.publishedAt">{{ monthDaySpaced(post.publishedAt) }}</time>
+            <span class="post-title">{{ post.title }}</span>
+            <span v-if="post.summary" class="post-summary">{{ post.summary }}</span>
+          </RouterLink>
+        </li>
+      </ol>
+      <p v-else-if="!ready" class="quiet">正在读取…</p>
+      <p v-else-if="failed" class="quiet">
+        文章列表暂时没读出来，可以去 <RouterLink to="/blog">文章页</RouterLink> 看看。
+      </p>
+      <p v-else class="quiet">还没有公开的文章。</p>
+
+      <RouterLink class="more" to="/blog">读全部文章 →</RouterLink>
     </section>
 
     <!-- ───────── 数字 ───────── -->
@@ -230,16 +258,11 @@ function linkKind(href?: string): 'none' | 'external' | 'raw' | 'internal' {
       </div>
     </section>
 
-    <!-- ───────── 工具箱：缓慢横向滚动的标签带 ───────── -->
+    <!-- ───────── 工具箱 ───────── -->
     <div class="tools" aria-label="常用工具">
-      <div class="tools-track">
-        <ul class="tools-run">
-          <li v-for="tool in profile.tools" :key="`a-${tool}`">{{ tool }}</li>
-        </ul>
-        <ul class="tools-run" aria-hidden="true">
-          <li v-for="tool in profile.tools" :key="`b-${tool}`">{{ tool }}</li>
-        </ul>
-      </div>
+      <ul class="tools-run">
+        <li v-for="tool in profile.tools" :key="tool">{{ tool }}</li>
+      </ul>
     </div>
 
     <!-- ───────── 经历（原「关于」页） ───────── -->
@@ -269,36 +292,6 @@ function linkKind(href?: string): 'none' | 'external' | 'raw' | 'internal' {
           </div>
         </li>
       </ol>
-    </section>
-
-    <!-- ───────── 近作 ───────── -->
-    <section id="recent" class="block">
-      <header class="sec-head reveal">
-        <div>
-          <p class="sec-kicker">Library</p>
-          <h2 class="sec-title">近作</h2>
-        </div>
-        <p v-if="statsShown.published || statsShown.tags" class="lib-stat">
-          已公开 <b>{{ statsShown.published }}</b> 篇 · <b>{{ statsShown.tags }}</b> 个标签
-        </p>
-      </header>
-
-      <ol v-if="posts.length" class="posts">
-        <li v-for="post in posts" :key="post.id" class="post">
-          <RouterLink class="post-link" :to="{ name: 'blog-detail', params: { slug: post.slug } }">
-            <time class="post-date" :datetime="post.publishedAt">{{ monthDaySpaced(post.publishedAt) }}</time>
-            <span class="post-title">{{ post.title }}</span>
-            <span v-if="post.summary" class="post-summary">{{ post.summary }}</span>
-          </RouterLink>
-        </li>
-      </ol>
-      <p v-else-if="!ready" class="quiet">正在读取…</p>
-      <p v-else-if="failed" class="quiet">
-        文章列表暂时没读出来，可以去 <RouterLink to="/blog">文章页</RouterLink> 看看。
-      </p>
-      <p v-else class="quiet">还没有公开的文章。</p>
-
-      <RouterLink class="more" to="/blog">读全部文章 →</RouterLink>
     </section>
 
     <SiteFoot />
@@ -353,9 +346,9 @@ function linkKind(href?: string): 'none' | 'external' | 'raw' | 'internal' {
 .hero-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(15rem, 19rem);
-  gap: clamp(2rem, 7vw, 7rem);
+  gap: clamp(2rem, 6vw, 6rem);
   align-items: end;
-  padding-block: clamp(3rem, 7vw, 6rem) var(--space-5);
+  padding-block: clamp(2.5rem, 5vw, 4.5rem) var(--space-5);
 }
 
 .eyebrow {
@@ -550,7 +543,7 @@ function linkKind(href?: string): 'none' | 'external' | 'raw' | 'internal' {
 .anchors {
   display: flex;
   gap: var(--space-5);
-  margin-top: var(--space-6);
+  margin-top: var(--space-4);
   padding-top: var(--space-4);
   border-top: 1px solid var(--hairline);
 }
@@ -612,7 +605,8 @@ function linkKind(href?: string): 'none' | 'external' | 'raw' | 'internal' {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: var(--space-4);
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-4);
   margin-bottom: var(--space-5);
 }
 
@@ -648,18 +642,6 @@ function linkKind(href?: string): 'none' | 'external' | 'raw' | 'internal' {
   border: 0;
   border-top: 1px solid var(--ink);
   border-radius: 0;
-  transition:
-    transform var(--dur-2) var(--ease-out),
-    border-color var(--dur-2) var(--ease-soft),
-    box-shadow var(--dur-2) var(--ease-soft);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .card:hover {
-    transform: translateY(-3px);
-    border-color: var(--pen);
-    box-shadow: var(--lift-2, 0 14px 36px -24px rgba(26, 24, 21, 0.4));
-  }
 }
 
 .card-index {
@@ -705,31 +687,19 @@ function linkKind(href?: string): 'none' | 'external' | 'raw' | 'internal' {
   color: var(--pen);
 }
 
-/* ───────── 工具滚动带 ───────── */
+/* ───────── 工具 ───────── */
 .tools {
-  overflow: hidden;
   margin-top: var(--space-6);
-  padding-block: var(--space-3);
+  padding-block: var(--space-4);
   border-block: 1px solid var(--hairline);
-  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
-}
-
-.tools-track {
-  display: flex;
-  width: max-content;
-  animation: marquee 40s linear infinite;
-}
-
-.tools:hover .tools-track,
-.tools:focus-within .tools-track {
-  animation-play-state: paused;
 }
 
 .tools-run {
   display: flex;
-  gap: var(--space-6);
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
   margin: 0;
-  padding: 0 var(--space-6) 0 0;
+  padding: 0;
   list-style: none;
 }
 
@@ -737,30 +707,6 @@ function linkKind(href?: string): 'none' | 'external' | 'raw' | 'internal' {
   color: var(--ink-3);
   font-family: var(--font-mono);
   font-size: var(--text-sm);
-  white-space: nowrap;
-}
-
-@keyframes marquee {
-  to {
-    transform: translateX(-50%);
-  }
-}
-
-/* 触屏没有 hover：不自动滚动，改成可横向滑动的静态标签带 */
-@media (hover: none) {
-  .tools {
-    mask-image: none;
-  }
-
-  .tools-track {
-    width: auto;
-    overflow-x: auto;
-    animation: none;
-  }
-
-  .tools-run[aria-hidden='true'] {
-    display: none;
-  }
 }
 
 /* ───────── 时间线 ───────── */
@@ -919,18 +865,8 @@ function linkKind(href?: string): 'none' | 'external' | 'raw' | 'internal' {
   }
 
   .pulse-dot,
-  .now-live,
-  .tools-track {
+  .now-live {
     animation: none;
-  }
-
-  .tools {
-    mask-image: none;
-  }
-
-  .tools-track {
-    width: auto;
-    overflow-x: auto;
   }
 }
 
