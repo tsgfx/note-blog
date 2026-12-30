@@ -137,11 +137,11 @@ function linkKind(href?: string): 'none' | 'external' | 'raw' | 'internal' {
           </p>
 
           <div class="name-row">
-            <h1 class="name">{{ profile.name }}</h1>
+            <h1 class="name">一隅笔记</h1>
             <SealMark class="hero-seal" :size="52" stamp />
           </div>
 
-          <p class="latin">{{ profile.latin }}<span class="sep" aria-hidden="true">·</span>{{ profile.handle }}</p>
+          <p class="latin">{{ profile.handle }}</p>
           <p class="role">{{ profile.role }}</p>
           <p class="intro">{{ profile.intro }}</p>
 
