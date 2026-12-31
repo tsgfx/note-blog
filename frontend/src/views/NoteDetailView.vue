@@ -465,8 +465,6 @@ onBeforeUnmount(() => {
                   {{ seriesName }}
                 </RouterLink>
               </template>
-              <span> / </span>
-              <span class="crumb-here">{{ note.title }}</span>
             </template>
             <template v-else>
               <RouterLink v-if="canEdit" to="/notes">笔记</RouterLink>
@@ -493,22 +491,6 @@ onBeforeUnmount(() => {
               <span class="meta-sep" aria-hidden="true">·</span>
               <span>{{ note.viewCount }} 次阅读</span>
             </template>
-            <span v-if="note.tags.length" class="meta-tags">
-              <!-- 公开页的标签是入口：点一下就看同标签的全部文章；管理页保持纯展示 -->
-              <template v-if="isPublicRoute">
-                <RouterLink
-                  v-for="tag in note.tags"
-                  :key="tag"
-                  class="meta-tag meta-tag-link"
-                  :to="{ name: 'blog', query: { tag } }"
-                >
-                  {{ tag }}
-                </RouterLink>
-              </template>
-              <template v-else>
-                <span v-for="tag in note.tags" :key="tag" class="meta-tag">{{ tag }}</span>
-              </template>
-            </span>
             <button type="button" class="copy-link-btn" title="复制文章分享链接" @click="copyShareLink">
               <svg viewBox="0 0 24 24" class="copy-link-icon" aria-hidden="true">
                 <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
@@ -530,6 +512,21 @@ onBeforeUnmount(() => {
             >
               {{ note.hasUnpublishedEdits ? '待重发' : note.status === 'PUBLISHED' ? '已发布' : '草稿' }}
             </span>
+          </div>
+          <div v-if="note.tags.length" class="meta-tags" aria-label="文章标签">
+            <template v-if="isPublicRoute">
+              <RouterLink
+                v-for="tag in note.tags"
+                :key="tag"
+                class="meta-tag meta-tag-link"
+                :to="{ name: 'blog', query: { tag } }"
+              >
+                {{ tag }}
+              </RouterLink>
+            </template>
+            <template v-else>
+              <span v-for="tag in note.tags" :key="tag" class="meta-tag">{{ tag }}</span>
+            </template>
           </div>
           <div v-if="canEdit" class="reader-actions">
             <button
@@ -841,6 +838,16 @@ onBeforeUnmount(() => {
   margin-inline: auto;
 }
 
+.reading.is-public .prose :deep(p:first-of-type::first-letter) {
+  float: none;
+  margin: 0;
+  font-size: inherit;
+  line-height: inherit;
+  font-weight: inherit;
+  color: inherit;
+  text-shadow: none;
+}
+
 .reading.is-public .prose :deep(table) {
   display: block;
   max-width: 100%;
@@ -853,6 +860,15 @@ onBeforeUnmount(() => {
 }
 
 @media (max-width: 760px) {
+  .reading.is-public .reader-title {
+    font-size: clamp(1.9rem, 8vw, 2.25rem);
+    line-height: 1.3;
+  }
+
+  .reading.is-public .meta-sep {
+    display: none;
+  }
+
   .reading.is-public .article-footer {
     padding-inline: var(--space-4);
   }
@@ -876,17 +892,6 @@ onBeforeUnmount(() => {
 
 .crumb-series:hover {
   text-decoration: underline;
-}
-
-/* 落点是文章标题本身：面包屑最后一段截断，不把整行挤掉 */
-.crumb-here {
-  display: inline-block;
-  max-width: 22rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  vertical-align: bottom;
-  color: var(--ink-3);
 }
 
 .series-callout {
@@ -977,9 +982,10 @@ onBeforeUnmount(() => {
 }
 
 .meta-tags {
-  display: inline-flex;
+  display: flex;
   flex-wrap: wrap;
   gap: 6px;
+  margin-top: var(--space-3);
 }
 
 .meta-tag {
@@ -1036,22 +1042,21 @@ onBeforeUnmount(() => {
   margin-left: var(--space-7);
 }
 
-/* 公开文章的大纲：≥1440px 用右侧常驻栏（三列网格让正文列保持居中，
-   目录落在页面右侧留白里）；更窄时换成左下角浮动按钮 + 底部弹层。
-   1440 是算出来的：944 的阅读容器 + 200 的目录 + 24 的间距 + 两侧留白。 */
+/* 公开文章的大纲：≥1440px 放在正文右侧的页边留白，不挤占正文宽度。 */
 @media (min-width: 1440px) {
   .reading.is-public .reader-body.has-outline {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, var(--article-measure)) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) 0;
     align-items: start;
   }
 
   .reading.is-public .reader-body.has-outline .prose {
-    grid-column: 2;
+    grid-column: 1;
+    width: 100%;
   }
 
   .reading.is-public .reader-body.has-outline .outline {
-    grid-column: 3;
+    grid-column: 2;
     width: 200px;
     margin-left: var(--space-5);
   }

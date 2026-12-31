@@ -10,7 +10,7 @@ const article = {
   publishedAt: '2026-01-01T12:00:00',
   updatedAt: '2026-01-01T12:00:00',
   tags: ['示例'],
-  contentMd: '## 引言\n\n这是用于验证阅读界面的示例内容。\n\n## 正文\n\n一段普通文字。',
+  contentMd: '## 引言\n\n这是用于验证阅读界面的示例内容。\n\n## 正文\n\n一段普通文字。\n\n## 结语\n\n内容结束。',
 }
 
 test.beforeEach(async ({ page }) => {
@@ -92,6 +92,33 @@ test('快速切换排序时，较早的响应不会覆盖最新结果', async ({
   await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 100)))
   await expect(page.getByRole('link', { name: '过时的热门结果' })).toHaveCount(0)
   await expect(page.getByRole('link', { name: '最新结果' })).toBeVisible()
+})
+
+test('宽屏文章正文与标题对齐，目录不遮挡正文', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/blog/sample-article')
+  const heading = await page.locator('.reader-head').boundingBox()
+  const body = await page.locator('.reader-body .prose').boundingBox()
+  const outline = await page.getByRole('navigation', { name: '文章大纲' }).boundingBox()
+  expect(heading).not.toBeNull()
+  expect(body).not.toBeNull()
+  expect(outline).not.toBeNull()
+  expect(Math.abs(heading!.x - body!.x)).toBeLessThan(2)
+  expect(outline!.x).toBeGreaterThanOrEqual(body!.x + body!.width)
+})
+
+test('手机阅读页目录可打开、跳转并返回文章标签', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/blog/sample-article')
+  await expect(page.getByRole('heading', { name: article.title })).toBeVisible()
+  await expect(page.getByRole('link', { name: '示例', exact: true })).toHaveAttribute('href', /\/blog\?tag=/)
+  await page.getByRole('button', { name: '文章目录' }).click()
+  const dialog = page.getByRole('dialog', { name: '文章目录' })
+  await expect(dialog).toBeVisible()
+  await dialog.getByRole('button', { name: '结语' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(page.getByRole('heading', { name: '结语' })).toBeInViewport()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 })
 
 for (const viewport of [
