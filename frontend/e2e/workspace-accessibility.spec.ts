@@ -51,6 +51,28 @@ test('后台页面在手机宽度下呈现且服务故障时不崩溃', async ({
   }
 })
 
+for (const width of [320, 390]) {
+  test(`手机导航在 ${width}px 下支持主题切换与路由跳转`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 })
+    await page.goto('/notes')
+    const menu = page.getByLabel('更多入口')
+    await menu.click()
+    const themeButton = page.getByRole('button', { name: /切换到.*色模式/ })
+    const themeBefore = await page.locator('html').getAttribute('data-theme')
+    await themeButton.click()
+    await expect(themeButton).toBeHidden()
+    await expect(page.locator('html')).not.toHaveAttribute('data-theme', themeBefore ?? '')
+    await menu.click()
+    await page.getByRole('link', { name: '设置', exact: true }).click()
+    await expect(page).toHaveURL('/settings')
+    await expect(page.getByRole('link', { name: '操作日志' })).toBeHidden()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    const box = await menu.boundingBox()
+    expect(box?.width).toBeGreaterThanOrEqual(40)
+    expect(box?.height).toBeGreaterThanOrEqual(40)
+  })
+}
+
 test('手机更多菜单可通过 Escape 关闭并恢复焦点', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/notes')

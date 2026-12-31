@@ -38,6 +38,8 @@ function closeMenu() {
   if (menuEl.value) menuEl.value.open = false
 }
 
+watch(() => route.fullPath, closeMenu)
+
 /** 菜单里的「退出」：先收起下拉，再走退出流程 */
 function signOutFromMenu() {
   closeMenu()
@@ -176,7 +178,9 @@ function signOut() {
             <summary aria-label="更多入口" title="更多入口">☰</summary>
             <div class="topbar-menu-panel">
               <RouterLink to="/editor/new" @click="closeMenu">写笔记</RouterLink>
-              <button type="button" @click="toggleThemeFromMenu">切换主题</button>
+              <button type="button" @click="toggleThemeFromMenu">
+                {{ theme === 'dark' ? '切换到浅色模式' : '切换到深色模式' }}
+              </button>
               <RouterLink to="/admin/comments" @click="closeMenu">评论</RouterLink>
               <RouterLink to="/admin/audit" @click="closeMenu">操作日志</RouterLink>
               <RouterLink to="/settings" @click="closeMenu">设置</RouterLink>
@@ -324,8 +328,8 @@ function signOut() {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: 40px;
+  height: 40px;
   border-radius: var(--radius);
   color: var(--ink-2);
   cursor: pointer;
@@ -349,7 +353,7 @@ function signOut() {
   z-index: 40;
   display: flex;
   flex-direction: column;
-  min-width: 132px;
+  min-width: 176px;
   padding: var(--space-2);
   border: 1px solid var(--hairline);
   border-radius: var(--radius);
@@ -359,7 +363,9 @@ function signOut() {
 
 .topbar-menu-panel a,
 .topbar-menu-panel button {
-  display: block;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
   padding: var(--space-2) var(--space-3);
   border: none;
   border-radius: var(--radius);
@@ -373,6 +379,7 @@ function signOut() {
 }
 
 .topbar-menu-panel a:hover,
+.topbar-menu-panel a.router-link-active,
 .topbar-menu-panel button:hover {
   background: var(--pen-soft);
   color: var(--pen);
