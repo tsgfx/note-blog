@@ -31,6 +31,69 @@ test.beforeEach(async ({ page }) => {
   )
 })
 
+test('文章列表加载失败后可以重试', async ({ page }) => {
+  let attempts = 0
+  await page.route(
+    (url) => url.pathname === '/api/blog/posts',
+    async (route) => {
+      attempts++
+      if (attempts === 1) {
+        await route.fulfill({ status: 500, json: { code: 500, message: '暂时不可用' } })
+        return
+      }
+      await route.fulfill({
+        json: { code: 0, message: 'ok', data: { content: [article], number: 0, totalPages: 1, totalElements: 1 } },
+      })
+    },
+  )
+  await page.goto('/blog')
+  await expect(page.getByRole('alert')).toBeVisible()
+  await page.getByRole('button', { name: '重新加载' }).click()
+  await expect(page.getByRole('link', { name: article.title })).toBeVisible()
+  expect(attempts).toBe(2)
+})
+
+test('快速切换排序时，较早的响应不会覆盖最新结果', async ({ page }) => {
+  let releaseOld!: () => void
+  const oldResponse = new Promise<void>((resolve) => (releaseOld = resolve))
+  let markOldStarted!: () => void
+  const oldStarted = new Promise<void>((resolve) => (markOldStarted = resolve))
+  let markOldFinished!: () => void
+  const oldFinished = new Promise<void>((resolve) => (markOldFinished = resolve))
+
+  await page.route(
+    (url) => url.pathname === '/api/blog/posts',
+    async (route) => {
+      const isOld = new URL(route.request().url()).searchParams.get('sort') === 'views'
+      if (isOld) {
+        markOldStarted()
+        await oldResponse
+      }
+      const post = { ...article, title: isOld ? '过时的热门结果' : '最新结果' }
+      await route.fulfill({
+        json: { code: 0, message: 'ok', data: { content: [post], number: 0, totalPages: 1, totalElements: 1 } },
+      })
+      if (isOld) markOldFinished()
+    },
+  )
+
+  await page.goto('/blog')
+  await expect(page.getByRole('link', { name: '最新结果' })).toBeVisible()
+  await page.getByRole('link', { name: '热门', exact: true }).click()
+  await oldStarted
+  await page.getByRole('link', { name: '最新', exact: true }).click()
+  await expect(page.locator('.blog')).toHaveAttribute('aria-busy', 'false')
+  const oldBrowserResponse = page.waitForResponse(
+    (response) => new URL(response.url()).searchParams.get('sort') === 'views',
+  )
+  releaseOld()
+  await oldFinished
+  await (await oldBrowserResponse).finished()
+  await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 100)))
+  await expect(page.getByRole('link', { name: '过时的热门结果' })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: '最新结果' })).toBeVisible()
+})
+
 for (const viewport of [
   { width: 1440, height: 900 },
   { width: 390, height: 844 },

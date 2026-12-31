@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { isoYear, monthDayCompact } from '../lib/date'
 import { getReadingHistory } from '../lib/readHistory'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
@@ -163,7 +163,10 @@ function clearAllFilters() {
   router.push({ query: currentSort.value === 'recent' ? {} : { sort: currentSort.value } })
 }
 
+let loadSequence = 0
+
 async function load(target = 0) {
+  const sequence = ++loadSequence
   // 首屏才用骨架；换筛选/翻页时保留旧列表，只把透明度压下去。
   // 否则每点一次标签整页高度塌成骨架，再撑回来，跳得人眼晕。
   const firstPaint = posts.value.length === 0
@@ -174,6 +177,7 @@ async function load(target = 0) {
     if (effectiveSort.value === 'recommended') {
       syncHistoryCount()
       const result = await listRecommendations(getReadingHistory(), PAGE_SIZE)
+      if (sequence !== loadSequence) return
       posts.value = result
       page.value = 0
       totalPages.value = 1
@@ -186,16 +190,19 @@ async function load(target = 0) {
         keyword: currentKeyword.value || undefined,
         sort: effectiveSort.value === 'views' ? 'views' : 'recent',
       })
+      if (sequence !== loadSequence) return
       posts.value = result.content
       page.value = result.number
       totalPages.value = result.totalPages
       totalElements.value = result.totalElements
     }
   } catch (e) {
-    error.value = e instanceof Error ? e.message : String(e)
+    if (sequence === loadSequence) error.value = e instanceof Error ? e.message : String(e)
   } finally {
-    loading.value = false
-    refreshing.value = false
+    if (sequence === loadSequence) {
+      loading.value = false
+      refreshing.value = false
+    }
   }
 }
 
@@ -218,6 +225,10 @@ watch(
   },
 )
 
+onBeforeUnmount(() => {
+  loadSequence++
+})
+
 onMounted(() => {
   const p = parseInt(route.query.page as string, 10) || 0
   load(p)
@@ -229,7 +240,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <section class="page blog" :class="{ 'is-refreshing': refreshing }">
+  <section class="page blog" :class="{ 'is-refreshing': refreshing }" :aria-busy="loading || refreshing">
     <header class="page-head">
       <div>
         <div class="title-row">
@@ -338,7 +349,12 @@ onMounted(() => {
     </div>
 
     <LoadingRows v-if="loading" :rows="6" variant="post" />
-    <p v-else-if="error" class="error-text">{{ error }}</p>
+    <div v-else-if="error" class="load-error" role="alert">
+      <p class="error-text">{{ error }}</p>
+      <button class="btn btn-ghost btn-sm" type="button" @click="load(parseInt(String(route.query.page), 10) || 0)">
+        重新加载
+      </button>
+    </div>
 
     <template v-else-if="posts.length">
       <section v-for="group in groups" :key="group.year" class="year">
@@ -382,6 +398,7 @@ onMounted(() => {
                   type="button"
                   class="post-tag"
                   :class="{ 'is-active': currentTag === tag }"
+                  :aria-pressed="currentTag === tag"
                   @click.prevent="filterTag(tag)"
                 >
                   #{{ tag }}
@@ -424,7 +441,8 @@ onMounted(() => {
 
 <style scoped>
 .blog .page-head {
-  padding-block: clamp(2rem, 5vw, 4rem) var(--space-5);
+  display: block;
+  padding-block: clamp(2rem, 5vw, 3.5rem) var(--space-4);
   border-top: 2px solid var(--ink);
 }
 
@@ -447,8 +465,9 @@ onMounted(() => {
 .head-actions {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-3) var(--space-5);
   flex-wrap: wrap;
+  margin-top: var(--space-5);
 }
 
 .sort-tabs {
@@ -460,7 +479,7 @@ onMounted(() => {
   position: relative;
   border: none;
   background: transparent;
-  padding: 2px 0;
+  padding: 10px 0;
   font-size: var(--text-sm);
   color: var(--ink-3);
   text-decoration: none;
@@ -581,12 +600,8 @@ onMounted(() => {
   color: var(--ink);
   font-size: var(--text-sm);
   outline: none;
-  width: 120px;
-  transition: width var(--dur-2) var(--ease-out);
-}
-
-.search-input:focus {
-  width: 170px;
+  min-width: 0;
+  width: 190px;
 }
 
 .search-input::placeholder {
@@ -614,7 +629,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 4px var(--space-4);
   margin-bottom: var(--space-5);
 }
 
@@ -629,7 +644,7 @@ onMounted(() => {
   display: inline-flex;
   align-items: baseline;
   gap: 4px;
-  padding: 2px 0;
+  padding: 8px 0;
   border: 0;
   border-radius: 0;
   background: transparent;
@@ -920,6 +935,14 @@ onMounted(() => {
 .post-tag.is-active {
   background: transparent;
   color: var(--pen);
+}
+
+.load-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding-block: var(--space-5);
 }
 
 .empty-state {
